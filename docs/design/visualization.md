@@ -363,7 +363,7 @@ public struct VisualizationSettings: Equatable, Sendable {   // #0234, §6
 ### 3.2 The renderer seam (App)
 
 ```swift
-/// What draws the visualization. #0235: `ClassicVisualizer` (Core Graphics). #0243: `MilkVisualizer` (MilkMetal).
+/// What draws the visualization. #0235: `ClassicPresetVisualizer` (Core Graphics). #0243: `MilkVisualizer` (MilkMetal).
 @MainActor
 protocol VisualizationRenderer: AnyObject {
     var view: NSView { get }
@@ -386,11 +386,11 @@ display link with no pause, frame-rate cap or shared clock (api-1.0.md F7 not ta
 `CAMetalLayer` view and `MilkRenderer.render(to:commandBuffer:time:)`, committing every command buffer (F3).
 
 `VisualizationRendererFactory.make(configuration:colors:)` picks: Debug `-RoadieVisRenderer classic` builds
-`ClassicVisualizer` alone (the UI tests' default); otherwise (no hook, `milk`, and always in Release) a
+`ClassicPresetVisualizer` alone (the UI tests' default); otherwise (no hook, `milk`, and always in Release) a
 `MixedVisualizer` (#0257) with a `MilkVisualizer` when `MTLCreateSystemDefaultDevice()` returns a device and the
 renderer initializes, else with classic presets only (logged). An unknown hook value logs and uses classic.
 
-### 3.3 `ClassicVisualizer`
+### 3.3 `ClassicPresetVisualizer`
 
 Roadie's own full-window take on Winamp's built-in visualizer, drawn with Core Graphics into a small bitmap (about
 240×135 "pixels", aspect-matched to the view) shown nearest-neighbour in a `CALayer`, in the current skin's

@@ -22,10 +22,10 @@ packages:
     url: https://github.com/sparkle-project/Sparkle
     exactVersion: 2.10.0
   # #0243: MilkDrop presets for the visualization window. `from` is XcodeGen's "up to next major" (Xcode's
-  # rule for .package(url:from:)); see docs/milkdrop-metal-handoff.md to upgrade.
+  # rule for .package(url:from:)); see docs/milkdrop-metal-handoff.md to upgrade. #0260: 1.1.0 for `ClassicVisualizer`.
   MilkDropMetalKit:
     url: https://github.com/brennanMKE/MilkDropMetalKit
-    from: 1.0.0
+    from: 1.1.0
 targets:
   Roadie:
     type: application
