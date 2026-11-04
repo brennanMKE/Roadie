@@ -500,6 +500,63 @@ final class VisualizationUITests: RoadieUITestCase {
         roadie.app.typeKey(.escape, modifierFlags: [])
     }
 
+    // MARK: Settings › Visualization › Main Window (#0263)
+
+    /// Scrolls the Settings form until `element` lies inside its scroll view (the pane is taller than the window;
+    /// `scrollToElement` doesn't exist on macOS).
+    private func reveal(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(element.waitForExistence(timeout: 5), "no \(element)", file: file, line: line)
+        let form = roadie.app.scrollViews.containing(.any, identifier: AXID.Vis.Settings.mode).firstMatch
+        // Which sign of deltaY scrolls down isn't documented, so start with one and flip it whenever a scroll
+        // doesn't bring the element closer to the middle of the form.
+        var sign: CGFloat = -1
+        for _ in 0..<12 where !form.frame.contains(element.frame) {
+            let before = abs(element.frame.midY - form.frame.midY)
+            let below: CGFloat = element.frame.midY > form.frame.midY ? 1 : -1
+            form.scroll(byDeltaX: 0, deltaY: 60 * sign * below)
+            if abs(element.frame.midY - form.frame.midY) >= before { sign = -sign }
+        }
+        XCTAssertTrue(form.frame.contains(element.frame), "couldn't scroll to \(element)", file: file, line: line)
+    }
+
+    func testMainWindowSectionChangesTheDisplay() {
+        launchPlain()
+        openVisualizationSettings()
+        choose("Fire", in: AXID.Vis.Settings.analyzerStyle)
+        let thin = roadie.app.radioButtons["Thin"]
+        XCTAssertTrue(thin.waitForExistence(timeout: 5), "no Thin segment in \(AXID.Vis.Settings.bands)")
+        thin.click()
+        reveal(roadie.element(AXID.Vis.Settings.refreshRate))
+        choose("Quarter", in: AXID.Vis.Settings.refreshRate)
+        let peaks = roadie.element(AXID.Vis.Settings.peaks)
+        XCTAssertTrue(peaks.waitForExistence(timeout: 5), "no \(AXID.Vis.Settings.peaks)")
+        peaks.click()
+        XCTAssertTrue(
+            roadie.wait {
+                guard let main = self.roadie.probe?.mainVisualizer else { return false }
+                return main.analyzerStyle == "fire" && main.bands == "thin" && main.refreshRate == 4 && !main.peaks
+            }, "probe: \(roadie.probeJSON)")
+        let peakFalloff = roadie.element(AXID.Vis.Settings.peakFalloff)
+        XCTAssertTrue(roadie.wait { !peakFalloff.isEnabled }, "peak falloff still enabled: \(roadie.describe(peakFalloff))")
+    }
+
+    /// A choice in the clutter bar V menu (#0262) shows in the section.
+    func testMainWindowSectionFollowsTheMenu() {
+        launchPlain()
+        openVisualizationSettings()
+        roadie.click(roadie.element(AXID.Main.Clutter.v))
+        let options = roadie.app.menuItems["Oscilloscope Options"]
+        XCTAssertTrue(options.waitForExistence(timeout: 5), "the visualizer menu never opened")
+        options.hover()
+        let solid = roadie.app.menuItems["Solid Scope"]
+        XCTAssertTrue(solid.waitForExistence(timeout: 3), "no Solid Scope")
+        solid.click()
+        XCTAssertTrue(roadie.wait { self.roadie.probe?.mainVisualizer?.scopeStyle == "solid" }, roadie.probeJSON)
+        let scope = roadie.element(AXID.Vis.Settings.scopeStyle)
+        XCTAssertTrue(
+            roadie.wait { self.roadie.value(of: scope) == "Solid" }, "scope style: \(roadie.describe(scope))")
+    }
+
     /// #0257: → from the last classic crosses into the first MilkDrop preset, ← back; the probe names the renderer.
     func testArrowCrossesFromClassicToMilkDrop() throws {
         let folder = (paths.data as NSString).appendingPathComponent("vis-presets-\(UUID().uuidString)")

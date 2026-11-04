@@ -210,8 +210,20 @@ enum AXID {
         static let noAudioBadge = "vis.badge.noAudio"
         static let flashNotice = "vis.flashNotice"
         static let flashNoticeContinue = "vis.flashNotice.continue"
+        /// Settings › Visualization › Main Window (#0263).
+        enum Settings {
+            static let mode = "vis.settings.main.mode"
+            static let analyzerStyle = "vis.settings.main.analyzerStyle"
+            static let bands = "vis.settings.main.bands"
+            static let peaks = "vis.settings.main.peaks"
+            static let barFalloff = "vis.settings.main.barFalloff"
+            static let peakFalloff = "vis.settings.main.peakFalloff"
+            static let scopeStyle = "vis.settings.main.scopeStyle"
+            static let refreshRate = "vis.settings.main.refreshRate"
+            static let all = [mode, analyzerStyle, bands, peaks, barFalloff, peakFalloff, scopeStyle, refreshRate]
+        }
         static let all = [window, canvas, preset, overlay, toast, songTitle, help, browser, browserSearch, noAudioBadge,
-                          flashNotice, flashNoticeContinue] + Overlay.all + Readout.all
+                          flashNotice, flashNoticeContinue] + Overlay.all + Readout.all + Settings.all
     }
 
     static let probe = "state.probe"
