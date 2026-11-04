@@ -81,6 +81,13 @@ struct ProbeState: Decodable {
     var eq: EQProbe?
     /// The main window's display (#0261); nil from an older app.
     var mainVisualizer: MainVisProbe?
+    /// The playlist editor's display (#0264); nil from an older app.
+    var playlistVisualizer: PlaylistVisProbe?
+
+    struct PlaylistVisProbe: Decodable {
+        var active: Bool
+        var framesDrawn: Int
+    }
 
     struct MainVisProbe: Decodable {
         var mode: String

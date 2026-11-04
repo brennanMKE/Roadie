@@ -36,6 +36,9 @@ final class MonoTapSource: VisualizerAudioSource {
 ///   paused and stopped time, coloured with the skin's `viscolor.txt`, options from `MainVisualizerSettings`.
 /// - The shade strip's 76x5 display: Webamp's port, unchanged: `AnalyzerTap.frame(elapsed:)` → `VisBars` (fixed
 ///   60 Hz falloff steps) → `VisRenderer(layout: .shade)`. Only the mode applies there.
+/// - The playlist editor's 72x16 display (#0264): a second `ClassicVisualizer` at `.windowshade` size, with the same
+///   mode, options and palette, fed the same samples, drawn into `playlistImage` while `playlistDisplayActive` (set by
+///   `PlayerModel`: main window shaded, playlist open, unshaded and wide enough for its visualizer background).
 ///
 /// Only `VisualizerView` reads `image`, so the rest of the window does not re-render 60 times a second.
 @MainActor
@@ -66,12 +69,33 @@ final class VisualizerModel {
     private(set) var pointScale = 1
     /// Images produced since launch, either engine (the probe's `framesDrawn`).
     @ObservationIgnored private(set) var framesDrawn = 0
+    /// The playlist editor's display (#0264); nil while inactive, stopped or off. Only `PlaylistVisualizerView` reads it.
+    private(set) var playlistImage: CGImage?
+    /// Playlist images produced since launch (the probe's `playlistVisualizer.framesDrawn`).
+    @ObservationIgnored private(set) var playlistFramesDrawn = 0
+    /// Whether the playlist editor's display runs. Going inactive clears it and resets its analysis.
+    var playlistDisplayActive = false {
+        didSet {
+            guard playlistDisplayActive != oldValue else { return }
+            if playlistDisplayActive {
+                if player.state == .paused { renderPlaylist() }
+            } else {
+                playlistImage = nil
+                playlistClassic.reset()
+            }
+        }
+    }
     /// `classic` for the package's main-window display, `shade` for the Webamp strip.
     var engineName: String { isShaded ? "shade" : "classic" }
 
     @ObservationIgnored private let player: Player
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let classic = MilkMetal.ClassicVisualizer()
+    @ObservationIgnored private let playlistClassic: MilkMetal.ClassicVisualizer = {
+        let classic = MilkMetal.ClassicVisualizer()
+        classic.size = .windowshade
+        return classic
+    }()
     @ObservationIgnored private let audioSource: VisualizerAudioSource
     /// Seconds of playing time: rises by each tick's elapsed time, never by paused or stopped time.
     @ObservationIgnored private var visClock: TimeInterval = 0
@@ -105,7 +129,9 @@ final class VisualizerModel {
         renderer = VisRenderer(colors: colors)
         settings = MainVisualizerSettings.load(from: defaults)
         settings.apply(to: classic)
+        settings.apply(to: playlistClassic)
         classic.palette = Self.palette(colors)
+        playlistClassic.palette = classic.palette
     }
 
     /// SkinKit's parser stays the source of the colours (design §4).
@@ -130,18 +156,27 @@ final class VisualizerModel {
         settings = new
         new.save(to: defaults)
         new.apply(to: classic)
+        new.apply(to: playlistClassic)
         if new.mode != old.mode {
             // Off skips the analysis, so the cursors stood still; re-lag them rather than replay old audio.
             if new.mode == .spectrum { player.analyzer.resetCursor() }
             audioSource.reset()
         }
         // Paused and stopped players do not tick, so repaint the frozen state.
-        if player.state == .paused { render() } else if new.mode == .off { image = nil }
+        if player.state == .paused {
+            render()
+            renderPlaylist()
+        } else if new.mode == .off {
+            image = nil
+            playlistImage = nil
+        }
     }
 
     func setColors(_ colors: [SkinKit.RGBColor]) {
         self.colors = colors
         classic.palette = Self.palette(colors)
+        playlistClassic.palette = classic.palette
+        if player.state == .paused { renderPlaylist() }
         applyLayout()
     }
 
@@ -249,8 +284,10 @@ final class VisualizerModel {
             lastSampleCount = -1
             accumulator = 0
             classic.reset()
+            playlistClassic.reset()
             audioSource.reset()
             image = nil
+            playlistImage = nil
         case .paused:
             setTicking(false)   // the last image stays up, frozen
         case .playing, .loading:
@@ -267,21 +304,37 @@ final class VisualizerModel {
         guard isTicking else { return }
         let dt = max(lastTickTime.map { now - $0 } ?? nominal, 0)
         lastTickTime = now
-        guard mode != .off else { return }   // image is already nil; no analysis while off
-        if isShaded { tickShade(dt: dt) } else { tickMain(dt: dt) }
+        guard mode != .off else { return }   // images are already nil; no analysis while off
+        tickClassic(dt: dt)
+        if isShaded { tickShade(dt: dt) }
     }
 
-    /// The package's display: feed what played since the last tick, advance the clock, render every Nth tick.
-    /// The clock advances on every tick, so the refresh rate doesn't change the falloff speeds.
-    private func tickMain(dt: Double) {
+    /// The package's displays (main window unless shaded, playlist editor while active): read once, feed each,
+    /// advance the clock, render every Nth tick. The clock advances on every tick, so the refresh rate doesn't change
+    /// the falloff speeds.
+    private func tickClassic(dt: Double) {
+        let feedsMain = !isShaded
+        guard feedsMain || playlistDisplayActive else { return }
         let state = Self.signposter.beginInterval("tick")
         defer { Self.signposter.endInterval("tick", state) }
         if let audio = audioSource.read(elapsed: dt) {
-            classic.feed(samples: audio.samples, channels: audio.channels, sampleRate: audio.sampleRate)
+            if feedsMain { classic.feed(samples: audio.samples, channels: audio.channels, sampleRate: audio.sampleRate) }
+            if playlistDisplayActive {
+                playlistClassic.feed(samples: audio.samples, channels: audio.channels, sampleRate: audio.sampleRate)
+            }
         }
         visClock += dt
         tickCount += 1
-        if tickCount % max(settings.refreshRate, 1) == 0 { render() }
+        guard tickCount % max(settings.refreshRate, 1) == 0 else { return }
+        if feedsMain { render() }
+        renderPlaylist()
+    }
+
+    private func renderPlaylist() {
+        guard playlistDisplayActive, mode != .off else { playlistImage = nil; return }
+        playlistImage = Self.makeImage(
+            playlistClassic.render(time: visClock), width: playlistClassic.width, height: playlistClassic.height)
+        if playlistImage != nil { playlistFramesDrawn += 1 }
     }
 
     /// `dt` is real elapsed time: unclamped for the read cursor (it re-lags after long gaps), capped for the bars.

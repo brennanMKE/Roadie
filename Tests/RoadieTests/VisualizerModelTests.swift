@@ -9,6 +9,8 @@ import XCTest
 @MainActor
 private final class TestAudioSource: VisualizerAudioSource {
     let frequency: Double?
+    /// Reads zeros while set (#0264's reset test).
+    var silent = false
     private var phase = 0.0
     private var noise: UInt32 = 12_345
     private var buffer: [Float] = []
@@ -19,6 +21,7 @@ private final class TestAudioSource: VisualizerAudioSource {
         let rate = 48_000.0
         let count = max(Int(elapsed * rate), 1)
         buffer = (0..<count).map { _ in
+            if silent { return 0 }
             if let frequency {
                 phase += 2 * .pi * frequency / rate
                 return Float(0.8 * sin(phase))
@@ -185,5 +188,105 @@ final class VisualizerModelTests: PlayerModelTestCase {
         XCTAssertEqual(image.width, 76)
         XCTAssertEqual(image.height, 5)
         XCTAssertEqual(vis.pointScale, 1)
+    }
+
+    // MARK: The playlist editor's display (#0264)
+
+    func testPlaylistDisplayDrawsOnlyWhenActive() throws {
+        let vis = try makeVisualizer()
+        ticks(vis, 30)
+        XCTAssertNil(vis.playlistImage)
+        XCTAssertEqual(vis.playlistFramesDrawn, 0)
+        vis.setLayout(shaded: true, scale: 1)
+        vis.playlistDisplayActive = true
+        ticks(vis, 30)
+        let image = try XCTUnwrap(vis.playlistImage)
+        XCTAssertEqual(image.width, 72)
+        XCTAssertEqual(image.height, 16)
+        let drawn = vis.playlistFramesDrawn
+        ticks(vis, 10)
+        XCTAssertEqual(vis.playlistFramesDrawn, drawn + 10)
+        let grid = try indices(vis.playlistImage)
+        XCTAssertTrue((0..<72).contains { columnHasAnalyzer(grid, $0) }, "nothing lit: \(grid)")
+        // The shade strip still draws alongside it.
+        XCTAssertEqual(vis.engineName, "shade")
+        XCTAssertEqual(vis.image?.height, 5)
+    }
+
+    func testPlaylistDisplayFollowsModeAndOptions() throws {
+        let vis = try makeVisualizer()
+        vis.setLayout(shaded: true, scale: 1)
+        vis.playlistDisplayActive = true
+        vis.update {
+            $0.mode = .oscilloscope
+            $0.scopeStyle = .solid
+        }
+        ticks(vis, 30)
+        let grid = try indices(vis.playlistImage)
+        for x in 0..<72 {
+            XCTAssertTrue((18...22).contains(grid[8][x]), "column \(x) doesn't fill from the centre row: \(grid)")
+        }
+        vis.setMode(.off)
+        XCTAssertNil(vis.playlistImage)
+        ticks(vis, 10)
+        XCTAssertNil(vis.playlistImage)
+    }
+
+    func testPlaylistDisplayUsesTheSkinPalette() throws {
+        let vis = try makeVisualizer()
+        var colours = Self.indexColours
+        colours[0] = SkinKit.RGBColor(red: 12, green: 34, blue: 56)
+        vis.setColors(colours)
+        vis.setLayout(shaded: true, scale: 1)
+        vis.playlistDisplayActive = true
+        ticks(vis, 30)
+        let b = try bytes(vis.playlistImage)
+        XCTAssertEqual(Array(b.bytes[0..<4]), [12, 34, 56, 255])
+    }
+
+    func testPlaylistDisplayResetsWhenItGoesInactive() throws {
+        let source = TestAudioSource()
+        let vis = try makeVisualizer(source)
+        vis.setLayout(shaded: true, scale: 1)
+        vis.playlistDisplayActive = true
+        ticks(vis, 60)
+        let lit = try indices(vis.playlistImage)
+        XCTAssertTrue((0..<72).contains { columnHasAnalyzer(lit, $0) }, "nothing lit: \(lit)")
+        vis.playlistDisplayActive = false
+        XCTAssertNil(vis.playlistImage)
+        ticks(vis, 5)
+        XCTAssertNil(vis.playlistImage)
+        // Back on silence: a reset display has no bars or peaks left to fall.
+        source.silent = true
+        vis.playlistDisplayActive = true
+        ticks(vis, 1)
+        let grid = try indices(vis.playlistImage)
+        XCTAssertFalse((0..<72).contains { columnHasAnalyzer(grid, $0) }, "old bars survived: \(grid)")
+        // Pause freezes, stop clears.
+        ticks(vis, 5)
+        let frozen = try XCTUnwrap(vis.playlistImage)
+        vis.apply(state: .paused)
+        ticks(vis, 5)
+        XCTAssertTrue(vis.playlistImage === frozen)
+        vis.apply(state: .stopped)
+        XCTAssertNil(vis.playlistImage)
+    }
+
+    func testActiveOnlyWhenMainShadedAndPlaylistOpenUnshadedAndWide() {
+        for mainShaded in [false, true] {
+            for playlistOpen in [false, true] {
+                for playlistShaded in [false, true] {
+                    for width in [0, 2, 3] {
+                        let layout = PlaylistLayout(steps: .init(width: width, height: 0))
+                        let active = PlayerModel.playlistVisualizerActive(
+                            mainShaded: mainShaded, playlistOpen: playlistOpen, playlistShaded: playlistShaded,
+                            layout: layout)
+                        XCTAssertEqual(
+                            active, mainShaded && playlistOpen && !playlistShaded && width == 3,
+                            "main shaded \(mainShaded), open \(playlistOpen), shaded \(playlistShaded), width \(width)")
+                    }
+                }
+            }
+        }
     }
 }

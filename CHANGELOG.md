@@ -9,6 +9,7 @@ All notable changes to Roadie are recorded here. The format is a strict subset o
 ### Added
 
 - Winamp's visualizer options in the visualizer's right-click and V menus: analyzer style, peaks, bands, oscilloscope style, analyzer and peak falloff, and refresh rate.
+- While the main window is shaded, the playlist editor's bottom bar shows the visualizer, as in Winamp 2.
 
 ### Changed
 
