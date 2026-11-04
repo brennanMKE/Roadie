@@ -18,6 +18,8 @@ enum PlaylistDropCue: Equatable { case replace }
 final class PlaylistModel {
     static let sizeKey = "playlistWindowSize"
     private static let log = Logger(subsystem: "co.sstools.roadie", category: "PlaylistPlay")
+    /// #0275: every removal from the playlist, to find what Space removes.
+    static let editLog = Logger(subsystem: "co.sstools.roadie", category: "PlaylistEdit")
 
     /// One visible row.
     struct Row: Identifiable, Equatable {
@@ -61,6 +63,9 @@ final class PlaylistModel {
     /// The remote queue the rows show; nil for the local queue. Set by `PlayerModel` (#0144).
     var remote: RemoteQueueSnapshot? {
         didSet {
+            if oldValue?.items.count != remote?.items.count {
+                Self.editLog.notice("remote queue \(oldValue?.items.count ?? -1, privacy: .public) -> \(self.remote?.items.count ?? -1, privacy: .public) items")
+            }
             remoteTracks = remote.map(remoteTracks(for:)) ?? []
             if oldValue?.output != remote?.output { remoteUpNext = RemoteUpNext() }
             if let remote { remoteUpNext.sync(to: remote) }
@@ -298,6 +303,7 @@ final class PlaylistModel {
     }
 
     func removeSelected() {
+        Self.editLog.notice("removeSelected \(self.selectedIndices.sorted(), privacy: .public) remote: \(self.remote != nil, privacy: .public)")
         if let remote {
             removeRemote(QueueEditPlan.remove(selected: Set(selectedIndices), in: remote))
             return
@@ -311,6 +317,7 @@ final class PlaylistModel {
 
     /// Keeps only the selected rows. With nothing selected it does nothing (Webamp would empty the list).
     func crop() {
+        Self.editLog.notice("crop \(self.selectedIndices.sorted(), privacy: .public) remote: \(self.remote != nil, privacy: .public)")
         if let remote {
             removeRemote(QueueEditPlan.crop(selected: Set(selectedIndices), in: remote))
             return
@@ -325,6 +332,7 @@ final class PlaylistModel {
 
     /// Webamp's removeAllTracks: stops and empties.
     func removeAll() {
+        Self.editLog.notice("removeAll remote: \(self.remote != nil, privacy: .public)")
         if let remote {
             guard !remote.items.isEmpty else { return }
             sendRemote(.clear)
@@ -356,6 +364,7 @@ final class PlaylistModel {
     // MARK: Remote queue edits (#0145)
 
     private func removeRemote(_ removal: QueueEditPlan.Removal) {
+        Self.editLog.notice("removeRemote \(removal.items.count, privacy: .public) item(s), skippedCurrent: \(removal.skippedCurrent, privacy: .public)")
         if removal.skippedCurrent { onRemoteNotice("Can't remove the playing track") }
         guard !removal.items.isEmpty else { return }
         sendRemote(.remove(items: removal.items))

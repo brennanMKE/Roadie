@@ -1,5 +1,9 @@
 import AppKit
+import OSLog
 import SkinKit
+
+/// #0275: key presses in the skinned windows and where they went.
+private let keyLog = Logger(subsystem: "co.sstools.roadie", category: "Keys")
 
 /// Borderless, non-opaque window for a skinned view. Key and main like a titled window.
 final class SkinWindow: NSWindow {
@@ -25,6 +29,10 @@ final class SkinWindow: NSWindow {
     var onRightMouseDown: ((NSEvent) -> Bool)?
 
     override func sendEvent(_ event: NSEvent) {
+        if event.type == .keyDown {
+            let responder = firstResponder.map { String(describing: type(of: $0)) } ?? "nil"
+            keyLog.notice("keyDown \(event.keyCode, privacy: .public) \"\(event.charactersIgnoringModifiers ?? "", privacy: .public)\" flags \(event.modifierFlags.intersection(.deviceIndependentFlagsMask).rawValue, privacy: .public) repeat \(event.isARepeat, privacy: .public) window \(self.identifier?.rawValue ?? self.title, privacy: .public) firstResponder \(responder, privacy: .public) fullKeyboardAccess \(NSApp.isFullKeyboardAccessEnabled, privacy: .public)")
+        }
         let isSecondary = event.type == .rightMouseDown
             || (event.type == .leftMouseDown && event.modifierFlags.contains(.control))
         if isSecondary, let onRightMouseDown, onRightMouseDown(event) { return }
@@ -43,6 +51,7 @@ final class SkinWindow: NSWindow {
             command: flags.contains(.command), control: flags.contains(.control),
             option: flags.contains(.option), shift: flags.contains(.shift), isRepeat: event.isARepeat),
             let onHotkey {
+            keyLog.notice("hotkey \(String(describing: hotkey), privacy: .public)")
             onHotkey(hotkey)
             return
         }

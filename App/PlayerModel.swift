@@ -1122,6 +1122,7 @@ final class PlayerModel {
 
     /// One Winamp hotkey, from the Playback menu or a bare key in a skinned window.
     func perform(_ hotkey: WinampHotkey) {
+        Self.log.notice("perform hotkey \(String(describing: hotkey), privacy: .public) state \(String(describing: self.playbackState), privacy: .public) output \(String(describing: self.selectedOutput), privacy: .public)")
         switch hotkey {
         case .previous: previous()
         case .play: play()
