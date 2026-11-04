@@ -108,7 +108,7 @@ final class VisualizationModelTests: PlayerModelTestCase {
     }
 
     func testClassicSpectrumRespondsToAudio() {
-        let renderer = ClassicVisualizer(colors: VisRenderer.defaultColors)
+        let renderer = ClassicPresetVisualizer(colors: VisRenderer.defaultColors)
         let rate = 44_100.0
         let frames = 1_024
         var samples = [Float](repeating: 0, count: 2 * frames)
@@ -126,7 +126,7 @@ final class VisualizationModelTests: PlayerModelTestCase {
         let heights = renderer.barHeights
         let peak = heights.max() ?? 0
         XCTAssertGreaterThan(peak, 0, "\(heights)")
-        let map = SpectrumColumnMap(fftSize: ClassicVisualizer.fftSize, sampleRate: rate)
+        let map = SpectrumColumnMap(fftSize: ClassicPresetVisualizer.fftSize, sampleRate: rate)
         let column = (0..<VisBars.columnCount).first { map.frequencyRange(ofColumn: $0).contains(1_000) } ?? -1
         let loudest = heights.firstIndex(of: peak) ?? -100
         XCTAssertLessThanOrEqual(abs(loudest - column), 4, "loudest \(loudest), 1 kHz column \(column): \(heights)")
@@ -139,7 +139,7 @@ final class VisualizationModelTests: PlayerModelTestCase {
     }
 
     func testClassicRendererNoLongerLoadsMilkPresets() {
-        let renderer = ClassicVisualizer(colors: VisRenderer.defaultColors)
+        let renderer = ClassicPresetVisualizer(colors: VisRenderer.defaultColors)
         let milk = VisualizationPreset.milk(url: URL(fileURLWithPath: "/tmp/a.milk"), relativePath: "a.milk", source: .user)
         XCTAssertFalse(renderer.canLoad(milk))
         XCTAssertTrue(renderer.canLoad(.classic(.spectrum)))

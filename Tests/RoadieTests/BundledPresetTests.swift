@@ -34,11 +34,11 @@ final class BundledPresetTests: PlayerModelTestCase {
     }
 
     private static func milkCapable() -> any VisualizationRenderer {
-        MixedVisualizer(classic: ClassicVisualizer(colors: VisRenderer.defaultColors), milk: StandInMilkRenderer())
+        MixedVisualizer(classic: ClassicPresetVisualizer(colors: VisRenderer.defaultColors), milk: StandInMilkRenderer())
     }
 
     private static func classicOnly() -> any VisualizationRenderer {
-        MixedVisualizer(classic: ClassicVisualizer(colors: VisRenderer.defaultColors), milk: nil)
+        MixedVisualizer(classic: ClassicPresetVisualizer(colors: VisRenderer.defaultColors), milk: nil)
     }
 
     func testTheAppBundlesTheGalleryPresets() throws {

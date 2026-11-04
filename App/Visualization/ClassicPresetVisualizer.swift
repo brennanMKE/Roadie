@@ -13,7 +13,7 @@ enum ClassicVisualizerError: Error {
 /// small bitmap (240 pixels wide, aspect-matched to the view) shown nearest-neighbour, in the skin's `viscolor.txt`
 /// colours. Deterministic for a given input, no Metal.
 @MainActor
-final class ClassicVisualizer: VisualizationRenderer {
+final class ClassicPresetVisualizer: VisualizationRenderer {
     static let width = 240
     static let fftSize = 1_024
     /// With no audio for this long (draw time), the spectrum decays to zero, as Winamp's bars do when stopped.
@@ -26,15 +26,15 @@ final class ClassicVisualizer: VisualizationRenderer {
     private let canvas = ClassicCanvasView()
     private(set) var style: ClassicStyle = .spectrum
     private var colors: [UInt32]
-    private var width = ClassicVisualizer.width
+    private var width = ClassicPresetVisualizer.width
     private var height = 135
     private var pixels: [UInt32]
     private var reducedMotion = false
 
     // Audio: the newest `fftSize` frames, mono mix and per channel.
-    private var mono = [Float](repeating: 0, count: ClassicVisualizer.fftSize)
-    private var left = [Float](repeating: 0, count: ClassicVisualizer.fftSize)
-    private var right = [Float](repeating: 0, count: ClassicVisualizer.fftSize)
+    private var mono = [Float](repeating: 0, count: ClassicPresetVisualizer.fftSize)
+    private var left = [Float](repeating: 0, count: ClassicPresetVisualizer.fftSize)
+    private var right = [Float](repeating: 0, count: ClassicPresetVisualizer.fftSize)
     private var analyzer: SpectrumAnalyzer?
     private var analyzerRate: Double = 0
     private var spectrum = [Float](repeating: 0, count: VisBars.columnCount)

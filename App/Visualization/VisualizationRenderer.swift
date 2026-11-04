@@ -3,7 +3,7 @@ import SkinKit
 import VisualizationKit
 import os
 
-/// What draws the visualization window (design docs/design/visualization.md §3.2). #0235: `ClassicVisualizer` (Core
+/// What draws the visualization window (design docs/design/visualization.md §3.2). #0235: `ClassicPresetVisualizer` (Core
 /// Graphics). #0243: `MilkVisualizer` (MilkMetal). Roadie owns the render loop: `VisualizationModel.tick` feeds, then
 /// draws, once per display-link tick.
 @MainActor
@@ -36,21 +36,21 @@ extension VisualizationRenderer {
 enum VisualizationRendererFactory {
     private static let log = Logger(subsystem: "co.sstools.roadie", category: "Visualization")
 
-    /// Debug `-RoadieVisRenderer classic` builds `ClassicVisualizer` alone (the UI tests' default). Otherwise (no hook,
+    /// Debug `-RoadieVisRenderer classic` builds `ClassicPresetVisualizer` alone (the UI tests' default). Otherwise (no hook,
     /// `milk`, and always in Release) `MixedVisualizer` with a `MilkVisualizer` when Metal is available, else classic
     /// presets only. An unknown value logs and uses classic.
     static func make(configuration: RoadieConfiguration, colors: [SkinKit.RGBColor]) -> any VisualizationRenderer {
         switch configuration.visRenderer {
         case "classic"?:
-            return ClassicVisualizer(colors: colors)
+            return ClassicPresetVisualizer(colors: colors)
         case nil, "milk"?:
             break
         case let other?:
             log.error("unknown -RoadieVisRenderer \(other, privacy: .public); using the classic visualizer")
-            return ClassicVisualizer(colors: colors)
+            return ClassicPresetVisualizer(colors: colors)
         }
         let milk = MilkVisualizer.make()
         if milk == nil { log.notice("MilkDrop unavailable; showing classic presets only") }
-        return MixedVisualizer(classic: ClassicVisualizer(colors: colors), milk: milk)
+        return MixedVisualizer(classic: ClassicPresetVisualizer(colors: colors), milk: milk)
     }
 }

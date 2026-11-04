@@ -139,7 +139,7 @@ final class MixedVisualizerTests: XCTestCase {
         var configuration = RoadieConfiguration()
         configuration.visRenderer = "classic"
         let renderer = VisualizationRendererFactory.make(configuration: configuration, colors: VisRenderer.defaultColors)
-        XCTAssertTrue(renderer is ClassicVisualizer)
+        XCTAssertTrue(renderer is ClassicPresetVisualizer)
         XCTAssertFalse(renderer.canLoad(milkPreset))
     }
 }
