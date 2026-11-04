@@ -595,4 +595,48 @@ final class PlaylistUITests: RoadieUITestCase {
         XCTAssertLessThan(abs(frame.minY - b.midY), 100, "tag \(frame) far from ADD \(b)")
         XCTAssertLessThan(abs(frame.minX - b.midX), 150, "tag \(frame) far from ADD \(b)")
     }
+
+    // MARK: The bottom bar's visualizer (#0264)
+
+    /// Three width steps: wide enough for `PLAYLIST_VISUALIZER_BACKGROUND` (more than two).
+    private static let widePlaylist = ["-playlistWindowSize", "<array><integer>3</integer><integer>3</integer></array>"]
+
+    private func shadeMain(_ shaded: Bool) {
+        roadie.app.typeKey("w", modifierFlags: [.command, .control])
+        let marker = roadie.element(shaded ? AXID.Shade.Main.pause : AXID.Main.play)
+        XCTAssertTrue(marker.waitForExistence(timeout: 5), "⌃⌘W didn't \(shaded ? "shade" : "unshade") the main window")
+    }
+
+    func testVisualizerShowsWhileMainIsShaded() {
+        launchPlaying(windows: [.main, .playlist], extra: Self.widePlaylist)
+        let visualizer = roadie.element(AXID.PL.visualizer)
+        XCTAssertFalse(visualizer.exists, "pl.visualizer showed with the main window unshaded")
+        XCTAssertEqual(roadie.probe?.playlistVisualizer?.active, false, roadie.probeJSON)
+
+        shadeMain(true)
+        XCTAssertTrue(visualizer.waitForExistence(timeout: 5), "no pl.visualizer while shaded: \(roadie.probeJSON)")
+        XCTAssertTrue(roadie.wait { self.roadie.probe?.playlistVisualizer?.active == true }, roadie.probeJSON)
+        let before = roadie.probe?.playlistVisualizer?.framesDrawn ?? 0
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertTrue(
+            roadie.wait { (self.roadie.probe?.playlistVisualizer?.framesDrawn ?? 0) > before + 10 },
+            "framesDrawn didn't rise from \(before): probe \(roadie.probeJSON)")
+        let shot = XCTAttachment(screenshot: playlistWindow.screenshot())
+        shot.name = "playlist window, main shaded"
+        shot.lifetime = .keepAlways
+        add(shot)
+
+        shadeMain(false)
+        XCTAssertTrue(roadie.wait { !visualizer.exists }, "pl.visualizer stayed after unshading")
+        XCTAssertTrue(roadie.wait { self.roadie.probe?.playlistVisualizer?.active == false }, roadie.probeJSON)
+    }
+
+    func testVisualizerNeedsAWidePlaylist() {
+        launchPlaying(windows: [.main, .playlist])
+        shadeMain(true)
+        let visualizer = roadie.element(AXID.PL.visualizer)
+        XCTAssertFalse(visualizer.waitForExistence(timeout: 2), "pl.visualizer showed in a narrow playlist")
+        XCTAssertEqual(roadie.probe?.playlistVisualizer?.active, false, roadie.probeJSON)
+        shadeMain(false)
+    }
 }

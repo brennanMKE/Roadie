@@ -60,7 +60,7 @@ struct TestProbe: Codable, Equatable {
     private enum CodingKeys: String, CodingKey {
         case output, feed, state, currentIndex, queue, notice, lastExternalOpen, tokenStore, maRequests, skin, skinFiles
         case visualization, panelRequests, alwaysOnTop, doubleSize, shuffle, repeatAll, timeMode, sendspinEnabled,
-            firstRunVersion, maResolutions, jump, eq, mainVisualizer
+            firstRunVersion, maResolutions, jump, eq, mainVisualizer, playlistVisualizer
     }
 
     /// The open and save panels a UI test asked for (#0202): `openFiles replace=true`, `saveEQF`, … in order.
@@ -101,6 +101,14 @@ struct TestProbe: Codable, Equatable {
     /// The main window's display (#0261): its options, which engine draws it and the images drawn since launch;
     /// nil outside UI-test mode.
     var mainVisualizer: MainVisProbe? = nil
+
+    /// The playlist editor's display (#0264); nil outside UI-test mode.
+    var playlistVisualizer: PlaylistVisProbe? = nil
+
+    struct PlaylistVisProbe: Codable, Equatable {
+        var active: Bool
+        var framesDrawn: Int
+    }
 
     struct MainVisProbe: Codable, Equatable {
         var mode: String
@@ -151,6 +159,7 @@ struct TestProbe: Codable, Equatable {
         try c.encode(jump, forKey: .jump)
         try c.encode(eq, forKey: .eq)
         try c.encode(mainVisualizer, forKey: .mainVisualizer)
+        try c.encode(playlistVisualizer, forKey: .playlistVisualizer)
     }
 
     var json: String {
@@ -202,7 +211,11 @@ extension PlayerModel {
                     isEnabled: eq.isEnabled, preamp: eq.preamp, gains: eq.gains, windowOpen: isEQWindowOpen,
                     shaded: isEQWindowShaded)
                 : nil,
-            mainVisualizer: configuration.isUITest ? mainVisualizerProbe : nil)
+            mainVisualizer: configuration.isUITest ? mainVisualizerProbe : nil,
+            playlistVisualizer: configuration.isUITest
+                ? TestProbe.PlaylistVisProbe(
+                    active: visualizer.playlistDisplayActive, framesDrawn: visualizer.playlistFramesDrawn)
+                : nil)
     }
 
     /// The suite's persisted value: a read through `defaults` would return the `-firstRunVersion` argument instead.

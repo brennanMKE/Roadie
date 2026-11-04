@@ -604,6 +604,7 @@ final class PlayerModel {
         restoreWindowState()
         visualizer.setLayout(shaded: isMainWindowShaded, scale: scale)
         visualizer.start()
+        observePlaylistVisualizer()
         visualization.owner = self
         observeNowPlaying()
         if let path = defaults.string(forKey: Self.lastSkinKey) {
@@ -1171,6 +1172,27 @@ final class PlayerModel {
         guard open != isEQWindowOpen else { return }
         isEQWindowOpen = open
         defaults.set(open, forKey: Self.eqWindowOpenKey)
+    }
+
+    /// Winamp 2 ran a small visualizer in the playlist editor's bottom bar while the main window was shaded (#0264):
+    /// only when the editor is open, not shaded, and wide enough to show `PLAYLIST_VISUALIZER_BACKGROUND`.
+    nonisolated static func playlistVisualizerActive(
+        mainShaded: Bool, playlistOpen: Bool, playlistShaded: Bool, layout: PlaylistLayout
+    ) -> Bool {
+        mainShaded && playlistOpen && !playlistShaded && layout.visualizerBackground != nil
+    }
+
+    /// Keeps `visualizer.playlistDisplayActive` current through shade toggles, opening and closing, resizing and
+    /// skin changes; `withObservationTracking` fires once per change, so it is re-armed each time.
+    private func observePlaylistVisualizer() {
+        let active = withObservationTracking {
+            Self.playlistVisualizerActive(
+                mainShaded: isMainWindowShaded, playlistOpen: isPlaylistWindowOpen,
+                playlistShaded: isPlaylistWindowShaded, layout: playlist.layout)
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.observePlaylistVisualizer() }
+        }
+        visualizer.playlistDisplayActive = active
     }
 
     func togglePlaylistWindow() { setPlaylistWindowOpen(!isPlaylistWindowOpen) }

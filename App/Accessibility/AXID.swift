@@ -68,6 +68,8 @@ enum AXID {
         static let scrollUp = "pl.scroll.up"
         static let scrollDown = "pl.scroll.down"
         static let resize = "pl.resize"
+        /// The bottom bar's visualizer, only while the main window is shaded (#0264).
+        static let visualizer = "pl.visualizer"
         static let runningTime = "pl.runningTime"
         static let miniTime = "pl.miniTime"
         static let titleShade = "pl.title.shade"
@@ -111,7 +113,7 @@ enum AXID {
         }
         static let alwaysPresent = [scrollbar, scrollUp, scrollDown, runningTime, miniTime] + Transport.all
             + Menu.buttons
-        static let all = alwaysPresent + [resize, titleShade, titleClose] + Menu.entries.values.map { $0.id }.sorted()
+        static let all = alwaysPresent + [resize, visualizer, titleShade, titleClose] + Menu.entries.values.map { $0.id }.sorted()
     }
 
     enum Shade {

@@ -166,6 +166,14 @@ final class SkinWindowController: NSObject, NSWindowDelegate, TitleBarDragging {
                 return true
             }
         }
+        if case .playlist = kind {
+            // The bottom bar's visualizer (#0264) opens the same menu as the main window's.
+            window.onRightMouseDown = { [weak self] event in
+                guard let self, let point = playlistVisualizerMenuPoint(for: event) else { return false }
+                popUp(VisualizerMenu.make(model: model), atSkinPoint: point)
+                return true
+            }
+        }
         window.collectionBehavior.insert(kind.windowKind.windowGroupRole.collectionBehavior)
         applyLayout()
         applyLevel()
@@ -200,6 +208,22 @@ final class SkinWindowController: NSObject, NSWindowDelegate, TitleBarDragging {
         var point = CGPoint(x: local.x / scale, y: local.y / scale)
         if !hosting.isFlipped { point.y = hosting.bounds.height / scale - point.y }
         let frame = model.isMainWindowShaded ? MainShadeLayout.visualizerFrame : MainWindowLayout.visualizer
+        return frame.contains(point) ? point : nil
+    }
+
+    /// The skin point of a secondary click on the playlist editor's visualizer while it shows, else nil.
+    private func playlistVisualizerMenuPoint(for event: NSEvent) -> CGPoint? {
+        guard model.visualizer.playlistDisplayActive, let vis = model.playlist.layout.visualizerBackground else {
+            return nil
+        }
+        let local = hosting.convert(event.locationInWindow, from: nil)
+        let scale = model.scale
+        guard scale > 0 else { return nil }
+        var point = CGPoint(x: local.x / scale, y: local.y / scale)
+        if !hosting.isFlipped { point.y = hosting.bounds.height / scale - point.y }
+        let frame = CGRect(
+            origin: CGPoint(x: vis.minX + PlaylistVisualizerView.inset.x, y: vis.minY + PlaylistVisualizerView.inset.y),
+            size: PlaylistVisualizerView.size)
         return frame.contains(point) ? point : nil
     }
 

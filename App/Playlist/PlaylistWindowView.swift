@@ -98,6 +98,10 @@ struct PlaylistWindowView: View {
             }
             if let vis = layout.visualizerBackground {
                 SpriteImage(skin: skin, name: "PLAYLIST_VISUALIZER_BACKGROUND").offset(x: vis.minX, y: vis.minY)
+                if model.visualizer.playlistDisplayActive {
+                    PlaylistVisualizerView(model: model.visualizer)
+                        .offset(x: vis.minX + PlaylistVisualizerView.inset.x, y: vis.minY + PlaylistVisualizerView.inset.y)
+                }
             }
 
             PlaylistTrackListView(skin: skin)

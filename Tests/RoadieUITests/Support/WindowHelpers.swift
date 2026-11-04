@@ -12,10 +12,10 @@ extension RoadieUITestCase {
     /// open, presses play and waits for playback. `repeating` makes sure Repeat is on (⌃⌘R) so the 2.5 s tracks never run out.
     func launchPlaying(
         _ files: [String]? = nil, windows: Windows = [.main, .equalizer, .playlist], repeating: Bool = true,
-        file: StaticString = #filePath, line: UInt = #line
+        extra: [String] = [], file: StaticString = #filePath, line: UInt = #line
     ) {
         let files = files ?? toneAlbum
-        launch(windows: windows, openFiles: files)
+        launch(windows: windows, openFiles: files, extra: extra)
         XCTAssertTrue(roadie.main.play.waitForExistence(timeout: 10), "main.play never appeared", file: file, line: line)
         startQueued(count: files.count, file: file, line: line)
         // Only when off: the runner can't empty the data directory (it's sandboxed read-only), so a retry restores the
