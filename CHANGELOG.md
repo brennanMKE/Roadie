@@ -6,6 +6,10 @@ All notable changes to Roadie are recorded here. The format is a strict subset o
 
 ## [Unreleased]
 
+### Added
+
+- Winamp's visualizer options in the visualizer's right-click and V menus: analyzer style, peaks, bands, oscilloscope style, analyzer and peak falloff, and refresh rate.
+
 ### Changed
 
 - The main window's visualizer is now drawn by MilkDropMetalKit's classic Winamp display: a log-frequency analyzer with dB heights, in the skin's colours.

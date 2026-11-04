@@ -86,7 +86,7 @@ final class VisualizationUITests: RoadieUITestCase {
         let visualizer = roadie.element(AXID.Main.visualizer)
         XCTAssertTrue(visualizer.waitForExistence(timeout: 5), "no \(AXID.Main.visualizer)")
         visualizer.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).rightClick()
-        for title in ["Spectrum Analyzer", "Oscilloscope", "Off", "Start/Stop Visualization"] {
+        for title in ["Spectrum Analyzer", "Oscilloscope", "Off", "Analyzer Options", "Refresh Rate", "Start/Stop Visualization"] {
             XCTAssertTrue(popUpMenuItem(title).waitForExistence(timeout: 3), "the visualizer menu has no \(title)")
         }
         XCTAssertFalse(popUpMenuItem("About Roadie").exists, "right-click on the visualizer showed the main menu")

@@ -242,6 +242,7 @@ Everything a user can do, and the test that proves it. **UI** names a class in `
 | Marquee: title scroll, `N. Artist - Title (m:ss)`, notices | UI `MainWindowUITests.marqueeShowsTheTrack`; Unit `MarqueeTextTests`, `StatusNoticeTests` (exist) |
 | kbps / kHz / mono-stereo indicators | UI `MainWindowUITests.formatIndicators` (fixture formats differ per file) |
 | Visualizer: MilkDropMetalKit's classic display, spectrum / oscilloscope / off via the clutter bar `V` menu, options persisted (#0261) | UI `MainWindowUITests.visualizerMenu`, `.testVisualizerDrawsWhilePlaying`, `.testVisualizerSettingsPersist`; Unit `RoadieTests.VisualizerModelTests`, `RoadieTests.MainVisualizerSettingsTests`, AudioCore `MonoFeedReaderTests`; shade strip: `VisBarsTests`, `VisRendererTests` |
+| Visualizer options menu: analyzer style, peaks, bands, scope style, falloffs, refresh rate (#0262) | UI `MainWindowUITests.testVisualizerOptionsMenu`, `VisualizationUITests.testRightClickOnTheBuiltInVisualizerShowsTheVisualizerMenu`; Unit `RoadieTests.VisualizerMenuTests` |
 | Clutter bar: O (options menu), A (always on top), I (file info), D (double size) | UI `MainWindowUITests.clutterBar`; Unit `ClutterBarLayoutTests` (exists) |
 | Title bar: menu, minimize, shade, close; double-click title shades | UI `MainWindowUITests.titleBar` |
 | Shade mode: transport, time (position and marquee untested) | UI `MainWindowUITests.shadeMode`, `SkinSmokeUITests` |
