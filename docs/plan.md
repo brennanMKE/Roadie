@@ -207,6 +207,14 @@ Follows `docs/plex-music-library.md`:
   (`MilkMetal`) is adopted by URL and version once it is tagged 1.0.0 (#0243).
 - Children #0232 to #0243. Started 2026-10-29 at the user's request while M16 and M17 are still open.
 
+**M19: Classic visualizer** ([#0259](../issues/0259.md))
+- Use MilkDropMetalKit 1.1.0's additions. Design in [design/classic-visualizer.md](design/classic-visualizer.md): the
+  package's `ClassicVisualizer` draws the main window's 76×16 display from Roadie's tap and the skin's `viscolor.txt`
+  (through SkinKit's parser), with Winamp 2's options (analyzer style, bands, peaks, bar and peak falloff, scope style,
+  refresh rate) in the visualizer menu and Settings › Visualization; its 72×16 windowshade size fills the playlist
+  editor's display while the main window is shaded. The shade strip, QuickLook and `skintool` keep `VisRenderer`.
+- Children #0260 to #0264.
+
 ## Verification
 - `swift test` for SkinKit and PlayerKit: the folder index, queue save and restore, Music Assistant decoding against
   recorded fixtures, and the connection-test error paths.

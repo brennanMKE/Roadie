@@ -19,6 +19,10 @@ And earlier: "We will use MilkDropMetalKit once it is ready." The package isn't 
 small Roadie-owned renderer seam (§3.2), drawn by a Core Graphics **classic visualizer** that needs no Metal. One
 late issue (#0243), blocked on the package's `1.0.0` tag, adds the package and the MilkDrop renderer behind that seam.
 
+**M19 (2026-11-03):** MilkDropMetalKit 1.1.0's `ClassicVisualizer` draws the main window's built-in display, with
+Winamp's analyzer and scope options; the visualization window's classic presets are unchanged and Roadie's own
+`ClassicVisualizer` here becomes `ClassicPresetVisualizer` (#0260). Design: [classic-visualizer.md](classic-visualizer.md).
+
 Non-goals: editing or saving presets (MilkDrop's M and S), preset ratings, desktop mode, AVS, a skinned (`gen.bmp`)
 frame around the window, hard cuts on beats (§1, deferred), sprites and custom messages, MilkDrop's own config
 dialog, iOS.
