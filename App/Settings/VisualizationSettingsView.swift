@@ -6,12 +6,15 @@ import VisualizationKit
 /// full-screen overlay and opening on play. Each change is saved and applied to the running window.
 struct VisualizationSettingsView: View {
     @Environment(VisualizationModel.self) private var vis
+    @Environment(PlayerModel.self) private var player
 
     /// The idle picker's choices; 0 is Never.
     private static let idleChoices: [TimeInterval] = [2, 3, 5, 10, 0]
 
     var body: some View {
         Form {
+            mainWindowSection
+
             Section("Presets") {
                 Toggle("Change presets automatically", isOn: binding(\.autoAdvance))
                     .accessibilityIdentifier("vis.settings.autoAdvance")
@@ -114,6 +117,65 @@ struct VisualizationSettingsView: View {
             }
         }
         .formStyle(.grouped)
+    }
+
+    /// The main window's built-in display (#0263, design classic-visualizer.md §6). Writes go through
+    /// `VisualizerModel.update`, so the display, the menu and the saved defaults change together.
+    private var mainWindowSection: some View {
+        let main = player.visualizer.settings
+        return Section {
+            Picker("Mode", selection: mainBinding(\.mode)) {
+                ForEach(VisualizerModel.Mode.allCases, id: \.self) { Text($0.title).tag($0) }
+            }
+            .accessibilityIdentifier(AXID.Vis.Settings.mode)
+            Picker("Analyzer style", selection: mainBinding(\.analyzerStyle)) {
+                ForEach(MainVisualizerSettings.AnalyzerStyle.allCases, id: \.self) { Text($0.title).tag($0) }
+            }
+            .accessibilityIdentifier(AXID.Vis.Settings.analyzerStyle)
+            Picker("Bands", selection: mainBinding(\.bands)) {
+                ForEach(MainVisualizerSettings.Bands.allCases, id: \.self) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier(AXID.Vis.Settings.bands)
+            Toggle("Show peaks", isOn: mainBinding(\.peaks))
+                .accessibilityIdentifier(AXID.Vis.Settings.peaks)
+            Picker("Bar falloff", selection: mainBinding(\.barFalloff)) {
+                ForEach(MainVisualizerSettings.falloffs, id: \.self) {
+                    Text(MainVisualizerSettings.falloffTitle($0)).tag($0)
+                }
+            }
+            .accessibilityIdentifier(AXID.Vis.Settings.barFalloff)
+            Picker("Peak falloff", selection: mainBinding(\.peakFalloff)) {
+                ForEach(MainVisualizerSettings.falloffs, id: \.self) {
+                    Text(MainVisualizerSettings.falloffTitle($0)).tag($0)
+                }
+            }
+            .disabled(!main.peaks)
+            .accessibilityIdentifier(AXID.Vis.Settings.peakFalloff)
+            Picker("Oscilloscope", selection: mainBinding(\.scopeStyle)) {
+                ForEach(MainVisualizerSettings.ScopeStyle.allCases, id: \.self) { Text($0.title).tag($0) }
+            }
+            .accessibilityIdentifier(AXID.Vis.Settings.scopeStyle)
+            Picker("Refresh rate", selection: mainBinding(\.refreshRate)) {
+                ForEach(MainVisualizerSettings.refreshRates, id: \.self) {
+                    Text(MainVisualizerSettings.refreshRateTitle($0)).tag($0)
+                }
+            }
+            .accessibilityIdentifier(AXID.Vis.Settings.refreshRate)
+        } header: {
+            Text("Main Window")
+        } footer: {
+            Text("The main window's built-in display. Right-click it for the same options.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private func mainBinding<Value>(_ keyPath: WritableKeyPath<MainVisualizerSettings, Value>) -> Binding<Value> {
+        let visualizer = player.visualizer
+        return Binding(
+            get: { visualizer.settings[keyPath: keyPath] },
+            set: { value in visualizer.update { $0[keyPath: keyPath] = value } })
     }
 
     private var folderStatusText: String? {

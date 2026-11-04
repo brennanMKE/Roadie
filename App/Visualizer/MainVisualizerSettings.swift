@@ -5,11 +5,54 @@ import MilkMetal
 /// Roadie's own strings and numbers, so a rename in MilkDropMetalKit can't lose a setting. Unknown or out-of-range
 /// stored values read as the default. The defaults reproduce Webamp's fixed main-window look.
 struct MainVisualizerSettings: Equatable {
-    enum AnalyzerStyle: String, CaseIterable { case normal, fire, line }
-    enum Bands: String, CaseIterable { case thick, thin }
-    enum ScopeStyle: String, CaseIterable { case dots, lines, solid }
+    enum AnalyzerStyle: String, CaseIterable {
+        case normal, fire, line
+
+        /// Settings' label; the menu adds " Style" (#0263).
+        var title: String {
+            switch self {
+            case .normal: "Normal"
+            case .fire: "Fire"
+            case .line: "Line"
+            }
+        }
+    }
+
+    enum Bands: String, CaseIterable {
+        case thick, thin
+
+        var title: String { self == .thick ? "Thick" : "Thin" }
+    }
+
+    enum ScopeStyle: String, CaseIterable {
+        case dots, lines, solid
+
+        var title: String {
+            switch self {
+            case .dots: "Dot"
+            case .lines: "Line"
+            case .solid: "Solid"
+            }
+        }
+    }
 
     static let refreshRates = [1, 2, 4, 8]
+    static let falloffs = Array(1...5)
+
+    /// 1 … 5: Slowest … Fastest.
+    static func falloffTitle(_ value: Int) -> String {
+        ["Slowest", "Slow", "Moderate", "Fast", "Fastest"][min(max(value, 1), 5) - 1]
+    }
+
+    /// 1, 2, 4, 8: Full, Half, Quarter, Eighth.
+    static func refreshRateTitle(_ value: Int) -> String {
+        switch value {
+        case 2: "Half"
+        case 4: "Quarter"
+        case 8: "Eighth"
+        default: "Full"
+        }
+    }
 
     var mode: VisualizerModel.Mode = .spectrum
     var analyzerStyle: AnalyzerStyle = .normal

@@ -261,6 +261,10 @@ dimmed with "Couldn't load".
 
 ```
 ┌ Visualization ───────────────────────────────────────────────────────┐
+│ Main Window                                                           │
+│   Mode [Spectrum Analyzer ▾]  Analyzer style [Normal ▾]  Bands Thick|Thin│
+│   [✓] Show peaks   Bar falloff [Moderate ▾]  Peak falloff [Slow ▾]    │
+│   Oscilloscope [Line ▾]   Refresh rate [Full ▾]                       │
 │ Presets                                                               │
 │   [✓] Change presets automatically   every [ 16 ] seconds  [✓] Vary   │
 │       (Paused while Reduce Motion is on.  [ ] Change them anyway)     │
@@ -275,6 +279,9 @@ dimmed with "Couldn't load".
 │   [ ] Open the visualization when playback starts                     │
 └───────────────────────────────────────────────────────────────────────┘
 ```
+
+Main Window is the main window's built-in display (#0263); its controls and keys are in
+[classic-visualizer.md](classic-visualizer.md) §6–§7.
 
 A fifth tab, `SettingsTab.visualization` (symbol `sparkles.tv`, falling back to `waveform` if unavailable on 14).
 The presets folder row appears only when the active renderer can draw `.milk` presets (after #0243; in Debug, the

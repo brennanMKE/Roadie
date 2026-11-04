@@ -18,19 +18,24 @@ enum VisualizerMenu {
         analyzerOptionsTitle, oscilloscopeOptionsTitle, analyzerFalloffTitle, peaksFalloffTitle, refreshRateTitle,
     ]
 
-    static let normalStyleTitle = "Normal Style"
-    static let fireStyleTitle = "Fire Style"
-    static let lineStyleTitle = "Line Style"
+    // Built from `MainVisualizerSettings`' labels, which Settings › Visualization › Main Window shows too (#0263).
+    static func styleTitle(_ style: MainVisualizerSettings.AnalyzerStyle) -> String { "\(style.title) Style" }
+    static func bandsTitle(_ bands: MainVisualizerSettings.Bands) -> String { "\(bands.title) Bands" }
+    static func scopeTitle(_ style: MainVisualizerSettings.ScopeStyle) -> String { "\(style.title) Scope" }
+
+    static let normalStyleTitle = styleTitle(.normal)
+    static let fireStyleTitle = styleTitle(.fire)
+    static let lineStyleTitle = styleTitle(.line)
     static let peaksTitle = "Peaks"
-    static let thinBandsTitle = "Thin Bands"
-    static let thickBandsTitle = "Thick Bands"
-    static let dotScopeTitle = "Dot Scope"
-    static let lineScopeTitle = "Line Scope"
-    static let solidScopeTitle = "Solid Scope"
+    static let thinBandsTitle = bandsTitle(.thin)
+    static let thickBandsTitle = bandsTitle(.thick)
+    static let dotScopeTitle = scopeTitle(.dots)
+    static let lineScopeTitle = scopeTitle(.lines)
+    static let solidScopeTitle = scopeTitle(.solid)
     /// Falloff 1…5.
-    static let falloffTitles = ["Slowest", "Slow", "Moderate", "Fast", "Fastest"]
+    static let falloffTitles = MainVisualizerSettings.falloffs.map(MainVisualizerSettings.falloffTitle)
     /// Refresh rate 1, 2, 4, 8 (`MainVisualizerSettings.refreshRates`).
-    static let refreshRateTitles = ["Full", "Half", "Quarter", "Eighth"]
+    static let refreshRateTitles = MainVisualizerSettings.refreshRates.map(MainVisualizerSettings.refreshRateTitle)
 
     static func make(model: PlayerModel) -> NSMenu {
         let menu = NSMenu()
