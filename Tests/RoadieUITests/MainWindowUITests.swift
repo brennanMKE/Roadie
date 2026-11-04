@@ -186,6 +186,47 @@ final class MainWindowUITests: RoadieUITestCase {
         XCTAssertTrue(roadie.waitForValue(visualizer) { $0 == "off" }, "visualizer: \(roadie.describe(visualizer))")
     }
 
+    /// #0262: Winamp's options in the V menu's submenus change the display and show their check marks.
+    func testVisualizerOptionsMenu() {
+        launchPlaying()
+        func choose(_ submenu: String, _ title: String) {
+            roadie.click(element(AXID.Main.Clutter.v))
+            let parent = roadie.app.menuItems[submenu]
+            XCTAssertTrue(parent.waitForExistence(timeout: 5), "the visualizer menu has no \(submenu)")
+            parent.hover()
+            let item = parent.menuItems[title]
+            if !item.waitForExistence(timeout: 2) { parent.click() }
+            XCTAssertTrue(item.waitForExistence(timeout: 5), "\(submenu) has no \(title)")
+            item.click()
+        }
+        func expectProbe(_ what: String, _ condition: @escaping (ProbeState.MainVisProbe) -> Bool) {
+            XCTAssertTrue(
+                roadie.wait { self.roadie.probe?.mainVisualizer.map(condition) ?? false },
+                "\(what): probe \(roadie.probeJSON)")
+        }
+        choose("Analyzer Options", "Fire Style")
+        expectProbe("Fire Style") { $0.analyzerStyle == "fire" }
+        choose("Analyzer Options", "Thin Bands")
+        expectProbe("Thin Bands") { $0.bands == "thin" }
+        choose("Analyzer Falloff", "Fastest")
+        expectProbe("Fastest") { $0.barFalloff == 5 }
+        choose("Oscilloscope Options", "Solid Scope")
+        expectProbe("Solid Scope") { $0.scopeStyle == "solid" }
+        choose("Refresh Rate", "Half")
+        expectProbe("Half") { $0.refreshRate == 2 }
+
+        roadie.click(element(AXID.Main.Clutter.v))
+        let parent = roadie.app.menuItems["Analyzer Options"]
+        XCTAssertTrue(parent.waitForExistence(timeout: 5), "the visualizer menu never reopened")
+        parent.hover()
+        let fire = parent.menuItems["Fire Style"]
+        if !fire.waitForExistence(timeout: 2) { parent.click() }
+        XCTAssertTrue(fire.waitForExistence(timeout: 5), "Analyzer Options has no Fire Style")
+        expectCheckMark(fire, true, "Analyzer Options › Fire Style")
+        expectCheckMark(parent.menuItems["Normal Style"], false, "Analyzer Options › Normal Style")
+        closeMenus()
+    }
+
     /// #0261: MilkDropMetalKit's classic display draws the main window's visualizer while playing.
     func testVisualizerDrawsWhilePlaying() {
         launchPlaying()
