@@ -115,7 +115,6 @@ final class PlayerModelDispatchTests: PlayerModelTestCase {
         table[.previous] = transport["previous"]
         table[.play] = transport["play"]
         table[.pause] = transport["pause"]
-        table[.playPause] = transport["pause"]
         table[.stop] = transport["stop"]
         table[.next] = transport["next"]
         table[.jumpToFile] = requested(.jumpToFile)
@@ -171,6 +170,7 @@ final class PlayerModelDispatchTests: PlayerModelTestCase {
         table[.previous] = transport["previous"]
         table[.play] = transport["play"]
         table[.pause] = transport["pause"]
+        table[.playPause] = transport["pause"]
         table[.stop] = transport["stop"]
         table[.next] = transport["next"]
 
