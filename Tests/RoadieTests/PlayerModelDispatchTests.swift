@@ -115,6 +115,7 @@ final class PlayerModelDispatchTests: PlayerModelTestCase {
         table[.previous] = transport["previous"]
         table[.play] = transport["play"]
         table[.pause] = transport["pause"]
+        table[.playPause] = transport["pause"]
         table[.stop] = transport["stop"]
         table[.next] = transport["next"]
         table[.jumpToFile] = requested(.jumpToFile)
@@ -132,14 +133,14 @@ final class PlayerModelDispatchTests: PlayerModelTestCase {
         XCTAssertEqual(updateChecks, 1)
     }
 
-    /// All 13 hotkeys. Seek and transport run on the playing scripted speaker and check the command each sends; the
+    /// All 14 hotkeys. Seek and transport run on the playing scripted speaker and check the command each sends; the
     /// seeks go first, while there is a position to seek from.
     func testHotkeysDispatch() async throws {
         let model = try makeModel()
         restoreThreeTracks(model)
         let (speaker, server) = try await playingSpeaker()
         let transport = transportRows(server)
-        XCTAssertEqual(WinampHotkey.allCases.count, 13)
+        XCTAssertEqual(WinampHotkey.allCases.count, 14)
         func seek(forward: Bool) -> Row {
             sends("players/cmd/seek", to: server) { m in
                 let status = m.mainWindowStatus

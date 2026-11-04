@@ -19,6 +19,7 @@ struct WinampHotkeysTests {
         #expect(key("l") == .openFile)
         #expect(key("j") == .jumpToFile)
         #expect(key("J") == .jumpToFile)
+        #expect(key(" ") == .playPause)
     }
 
     @Test func capsLockLettersStillMap() {
@@ -41,16 +42,18 @@ struct WinampHotkeysTests {
         #expect(key("v", command: true, control: true) == nil)
         #expect(key("j", command: true) == nil)
         #expect(key("j", shift: true) == nil)
+        #expect(key(" ", shift: true) == nil)
     }
 
     @Test func repeatsOnlyForArrows() {
         #expect(key("b", isRepeat: true) == nil)
         #expect(key("j", isRepeat: true) == nil)
+        #expect(key(" ", isRepeat: true) == nil)
         #expect(key("\u{F703}", isRepeat: true) == .seekForward)
     }
 
     @Test func unmappedKeysAreIgnored() {
-        for c in ["a", "1", " ", "\r", "\u{7F}", ""] { #expect(key(c) == nil) }
+        for c in ["a", "1", "\r", "\u{7F}", ""] { #expect(key(c) == nil) }
     }
 
     @Test func seekTargetClampsToTrack() {

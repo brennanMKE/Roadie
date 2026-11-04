@@ -504,6 +504,10 @@ final class MainWindowUITests: RoadieUITestCase {
         expectState("paused")
         app.typeKey("x", modifierFlags: [])
         expectState("playing")
+        app.typeKey(XCUIKeyboardKey.space.rawValue, modifierFlags: [])
+        expectState("paused")
+        app.typeKey(XCUIKeyboardKey.space.rawValue, modifierFlags: [])
+        expectState("playing")
         app.typeKey("v", modifierFlags: [])
         expectState("stopped")
         guard let k = roadie.probe?.currentIndex else { return XCTFail("no current row; probe: \(roadie.probeJSON)") }

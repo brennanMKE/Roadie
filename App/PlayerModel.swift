@@ -1126,6 +1126,7 @@ final class PlayerModel {
         case .previous: previous()
         case .play: play()
         case .pause: pause()
+        case .playPause: pause()
         case .stop: stop()
         case .next: next()
         case .seekBack: seek(forward: false)

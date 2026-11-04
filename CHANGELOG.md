@@ -11,6 +11,7 @@ All notable changes to Roadie are recorded here. The format is a strict subset o
 - Winamp's visualizer options in the visualizer's right-click and V menus: analyzer style, peaks, bands, oscilloscope style, analyzer and peak falloff, and refresh rate.
 - Settings › Visualization › Main Window: the built-in visualizer's mode, analyzer and oscilloscope styles, falloff speeds and refresh rate.
 - While the main window is shaded, the playlist editor's bottom bar shows the visualizer, as in Winamp 2.
+- Space plays and pauses while a skinned window is key.
 
 ### Changed
 

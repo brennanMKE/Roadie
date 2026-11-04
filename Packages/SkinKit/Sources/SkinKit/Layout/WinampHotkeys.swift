@@ -3,11 +3,13 @@ import Foundation
 /// A Winamp transport hotkey, pressed bare while a skinned window is key.
 public enum WinampHotkey: Sendable, CaseIterable {
     case previous, play, pause, stop, next
+    /// Space: pauses while playing, else plays (#0274).
+    case playPause
     case seekBack, seekForward, volumeUp, volumeDown
     case toggleShuffle, toggleRepeat, openFile, jumpToFile
 }
 
-/// Winamp's bare-key bindings (Z X C V B, arrows, S R L J) and the seek and volume steps they apply.
+/// Winamp's bare-key bindings (Z X C V B, arrows, S R L J), plus Space for play/pause, and the seek and volume steps they apply.
 public enum WinampHotkeys {
     public static let seekStep: TimeInterval = 5
     /// Webamp's `adjustVolume(±1)` on its 0–100 scale.
@@ -44,6 +46,7 @@ public enum WinampHotkeys {
         case "r": return .toggleRepeat
         case "l": return .openFile
         case "j": return .jumpToFile
+        case " ": return .playPause
         default: return nil
         }
     }
