@@ -60,7 +60,7 @@ struct TestProbe: Codable, Equatable {
     private enum CodingKeys: String, CodingKey {
         case output, feed, state, currentIndex, queue, notice, lastExternalOpen, tokenStore, maRequests, skin, skinFiles
         case visualization, panelRequests, alwaysOnTop, doubleSize, shuffle, repeatAll, timeMode, sendspinEnabled,
-            firstRunVersion, maResolutions, jump, eq
+            firstRunVersion, maResolutions, jump, eq, mainVisualizer
     }
 
     /// The open and save panels a UI test asked for (#0202): `openFiles replace=true`, `saveEQF`, … in order.
@@ -98,6 +98,23 @@ struct TestProbe: Codable, Equatable {
 
     /// The equalizer (#0207): on/off, dB values, and its window; nil outside UI-test mode.
     var eq: EQProbe? = nil
+    /// The main window's display (#0261): its options, which engine draws it and the images drawn since launch;
+    /// nil outside UI-test mode.
+    var mainVisualizer: MainVisProbe? = nil
+
+    struct MainVisProbe: Codable, Equatable {
+        var mode: String
+        var analyzerStyle: String
+        var bands: String
+        var peaks: Bool
+        var barFalloff: Int
+        var peakFalloff: Int
+        var scopeStyle: String
+        var refreshRate: Int
+        /// `classic` (MilkDropMetalKit) or `shade` (the Webamp strip).
+        var engine: String
+        var framesDrawn: Int
+    }
 
     struct EQProbe: Codable, Equatable {
         var isEnabled: Bool
@@ -133,6 +150,7 @@ struct TestProbe: Codable, Equatable {
         try c.encode(maResolutions, forKey: .maResolutions)
         try c.encode(jump, forKey: .jump)
         try c.encode(eq, forKey: .eq)
+        try c.encode(mainVisualizer, forKey: .mainVisualizer)
     }
 
     var json: String {
@@ -183,13 +201,22 @@ extension PlayerModel {
                 ? TestProbe.EQProbe(
                     isEnabled: eq.isEnabled, preamp: eq.preamp, gains: eq.gains, windowOpen: isEQWindowOpen,
                     shaded: isEQWindowShaded)
-                : nil)
+                : nil,
+            mainVisualizer: configuration.isUITest ? mainVisualizerProbe : nil)
     }
 
     /// The suite's persisted value: a read through `defaults` would return the `-firstRunVersion` argument instead.
     private var storedFirstRunVersion: Int? {
         guard configuration.isUITest else { return nil }
         return defaults.persistentDomain(forName: RoadieConfiguration.uiTestSuite)?[FirstRunPolicy.defaultsKey] as? Int
+    }
+
+    private var mainVisualizerProbe: TestProbe.MainVisProbe {
+        let s = visualizer.settings
+        return TestProbe.MainVisProbe(
+            mode: s.mode.accessibilityValue, analyzerStyle: s.analyzerStyle.rawValue, bands: s.bands.rawValue, peaks: s.peaks,
+            barFalloff: s.barFalloff, peakFalloff: s.peakFalloff, scopeStyle: s.scopeStyle.rawValue,
+            refreshRate: s.refreshRate, engine: visualizer.engineName, framesDrawn: visualizer.framesDrawn)
     }
 
     private var visualizationProbe: TestProbe.VisProbe? {

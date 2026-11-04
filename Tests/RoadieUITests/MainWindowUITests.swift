@@ -186,6 +186,53 @@ final class MainWindowUITests: RoadieUITestCase {
         XCTAssertTrue(roadie.waitForValue(visualizer) { $0 == "off" }, "visualizer: \(roadie.describe(visualizer))")
     }
 
+    /// #0261: MilkDropMetalKit's classic display draws the main window's visualizer while playing.
+    func testVisualizerDrawsWhilePlaying() {
+        launchPlaying()
+        XCTAssertTrue(
+            roadie.wait { self.roadie.probe?.mainVisualizer?.engine == "classic" },
+            "engine: probe \(roadie.probeJSON)")
+        let before = roadie.probe?.mainVisualizer?.framesDrawn ?? 0
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertTrue(
+            roadie.wait { (self.roadie.probe?.mainVisualizer?.framesDrawn ?? 0) > before + 10 },
+            "framesDrawn didn't rise from \(before): probe \(roadie.probeJSON)")
+        let visualizer = element(AXID.Main.visualizer)
+        let shot = XCTAttachment(screenshot: visualizer.screenshot())
+        shot.name = "main.visualizer"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    /// #0261: the options come from defaults (here the argument domain) and persist with the mode.
+    func testVisualizerSettingsPersist() {
+        let options = ["-visualizer.analyzerStyle", "fire", "-visualizer.bands", "thin"]
+        launch(windows: [.main, .equalizer, .playlist], extra: options)
+        XCTAssertTrue(roadie.main.play.waitForExistence(timeout: 10))
+        XCTAssertTrue(
+            roadie.wait {
+                self.roadie.probe?.mainVisualizer?.analyzerStyle == "fire" && self.roadie.probe?.mainVisualizer?.bands == "thin"
+            }, "options: probe \(roadie.probeJSON)")
+        let visualizer = element(AXID.Main.visualizer)
+        // The V menu, as testVisualizerMenu does: a click on the display didn't reach its tap gesture in the guest.
+        roadie.click(element(AXID.Main.Clutter.v))
+        let oscilloscope = roadie.app.menuItems["Oscilloscope"]
+        XCTAssertTrue(oscilloscope.waitForExistence(timeout: 5), "the visualizer menu never opened")
+        oscilloscope.click()
+        XCTAssertTrue(
+            roadie.wait { self.roadie.probe?.mainVisualizer?.mode == "oscilloscope" },
+            "expected mode oscilloscope after choosing it; got value '\(roadie.value(of: visualizer) ?? "nil")', "
+                + "probe \(roadie.probeJSON)")
+        roadie.terminate()
+        launch(windows: [.main, .equalizer, .playlist], keepingDefaults: true)
+        XCTAssertTrue(roadie.main.play.waitForExistence(timeout: 10))
+        XCTAssertTrue(
+            roadie.wait {
+                let vis = self.roadie.probe?.mainVisualizer
+                return vis?.mode == "oscilloscope" && vis?.analyzerStyle == "fire" && vis?.bands == "thin"
+            }, "after relaunch: probe \(roadie.probeJSON)")
+    }
+
     // MARK: Clutter bar, title bar, shade
 
     func testClutterBar() {

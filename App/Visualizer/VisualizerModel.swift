@@ -1,14 +1,43 @@
 import AppKit
 import AudioCore
+import MilkMetal
 import Observation
 import QuartzCore
 import SkinKit
 import os
 
-/// Owns the main-window visualizer: a display link ticks while audio plays, the analyzer's read cursor
-/// supplies a fresh window each tick, `VisBars` applies Webamp's falloff in fixed 60 Hz steps and
-/// `VisRenderer` paints the 76x16 image. Only `VisualizerView` reads `image`, so the rest of the window
-/// does not re-render 60 times a second.
+/// Where the main-window display's audio comes from: interleaved Float32 played since the last read. The app reads
+/// Roadie's tap (`MonoTapSource`); tests inject a sine.
+@MainActor
+protocol VisualizerAudioSource: AnyObject {
+    func read(elapsed: Double) -> (samples: UnsafeBufferPointer<Float>, channels: Int, sampleRate: Double)?
+    func reset()
+}
+
+/// The always-on mono ring through AudioCore's `MonoFeedReader` (design classic-visualizer.md §3).
+@MainActor
+final class MonoTapSource: VisualizerAudioSource {
+    private let reader: MonoFeedReader
+
+    init(tap: AnalyzerTap) { reader = MonoFeedReader(tap: tap) }
+
+    func read(elapsed: Double) -> (samples: UnsafeBufferPointer<Float>, channels: Int, sampleRate: Double)? {
+        reader.read(elapsed: elapsed).map { ($0.samples, 1, $0.sampleRate) }
+    }
+
+    func reset() { reader.reset() }
+}
+
+/// Owns the main-window visualizer. A display link ticks while audio plays.
+///
+/// What draws what (#0261):
+/// - The main window's 76x16 display (not shaded): MilkDropMetalKit's `MilkMetal.ClassicVisualizer`, fed each tick
+///   from `audioSource` (Roadie's mono tap), rendered on every `settings.refreshRate`-th tick at a clock that excludes
+///   paused and stopped time, coloured with the skin's `viscolor.txt`, options from `MainVisualizerSettings`.
+/// - The shade strip's 76x5 display: Webamp's port, unchanged: `AnalyzerTap.frame(elapsed:)` → `VisBars` (fixed
+///   60 Hz falloff steps) → `VisRenderer(layout: .shade)`. Only the mode applies there.
+///
+/// Only `VisualizerView` reads `image`, so the rest of the window does not re-render 60 times a second.
 @MainActor
 @Observable
 final class VisualizerModel {
@@ -26,18 +55,28 @@ final class VisualizerModel {
         }
     }
 
-    private static let modeKey = "visualizerMode"
     private static let signposter = OSSignposter(subsystem: "co.sstools.roadie", category: "Visualizer")
     private static let log = Logger(subsystem: "co.sstools.roadie", category: "Visualizer")
 
-    private(set) var mode: Mode
+    private(set) var settings: MainVisualizerSettings
+    var mode: Mode { settings.mode }
     /// nil draws nothing (stopped, or mode off).
     private(set) var image: CGImage?
     /// Image pixels per skin pixel: 2 for the doubled shade strip's 152x10 image, else 1.
     private(set) var pointScale = 1
+    /// Images produced since launch, either engine (the probe's `framesDrawn`).
+    @ObservationIgnored private(set) var framesDrawn = 0
+    /// `classic` for the package's main-window display, `shade` for the Webamp strip.
+    var engineName: String { isShaded ? "shade" : "classic" }
 
     @ObservationIgnored private let player: Player
     @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let classic = MilkMetal.ClassicVisualizer()
+    @ObservationIgnored private let audioSource: VisualizerAudioSource
+    /// Seconds of playing time: rises by each tick's elapsed time, never by paused or stopped time.
+    @ObservationIgnored private var visClock: TimeInterval = 0
+    @ObservationIgnored private var tickCount = 0
+    @ObservationIgnored private var isTicking = false
     @ObservationIgnored private var renderer: VisRenderer
     @ObservationIgnored private var bars = VisBars()
     @ObservationIgnored private var colors: [SkinKit.RGBColor]
@@ -55,13 +94,23 @@ final class VisualizerModel {
 
     private static let silence = [Float](repeating: 0, count: VisBars.columnCount)
 
-    init(player: Player, colors: [SkinKit.RGBColor], defaults: UserDefaults = .standard) {
+    init(
+        player: Player, colors: [SkinKit.RGBColor], defaults: UserDefaults = .standard,
+        audioSource: VisualizerAudioSource? = nil
+    ) {
         self.player = player
         self.defaults = defaults
         self.colors = colors
+        self.audioSource = audioSource ?? MonoTapSource(tap: player.analyzer)
         renderer = VisRenderer(colors: colors)
-        mode = defaults.object(forKey: Self.modeKey)
-            .flatMap { $0 as? Int }.flatMap(Mode.init(rawValue:)) ?? .spectrum
+        settings = MainVisualizerSettings.load(from: defaults)
+        settings.apply(to: classic)
+        classic.palette = Self.palette(colors)
+    }
+
+    /// SkinKit's parser stays the source of the colours (design §4).
+    private static func palette(_ colors: [SkinKit.RGBColor]) -> ClassicVisPalette {
+        ClassicVisPalette(colors: colors.map { .init(red: $0.red, green: $0.green, blue: $0.blue) })
     }
 
     /// Spectrum, then oscilloscope, then off, then spectrum again.
@@ -70,20 +119,33 @@ final class VisualizerModel {
     }
 
     func setMode(_ mode: Mode) {
-        self.mode = mode
-        defaults.set(mode.rawValue, forKey: Self.modeKey)
-        // Off skips the analysis, so the cursor stood still; re-lag it rather than replay old audio.
-        if mode == .spectrum { player.analyzer.resetCursor() }
-        // Paused and stopped players do not tick, so repaint the frozen state in the new mode.
-        if player.state == .paused { render() } else if mode == .off { image = nil }
+        update { $0.mode = mode }
+    }
+
+    /// Changes the options: saves them, hands them to the package's visualizer and repaints a paused display.
+    func update(_ change: (inout MainVisualizerSettings) -> Void) {
+        let old = settings
+        var new = settings
+        change(&new)
+        settings = new
+        new.save(to: defaults)
+        new.apply(to: classic)
+        if new.mode != old.mode {
+            // Off skips the analysis, so the cursors stood still; re-lag them rather than replay old audio.
+            if new.mode == .spectrum { player.analyzer.resetCursor() }
+            audioSource.reset()
+        }
+        // Paused and stopped players do not tick, so repaint the frozen state.
+        if player.state == .paused { render() } else if new.mode == .off { image = nil }
     }
 
     func setColors(_ colors: [SkinKit.RGBColor]) {
         self.colors = colors
+        classic.palette = Self.palette(colors)
         applyLayout()
     }
 
-    /// Winamp draws the main-window vis 2 px lower at 1x and flush when doubled.
+    /// Winamp draws the shade strip at device resolution when doubled.
     func setScale(_ scale: CGFloat) {
         setLayout(shaded: isShaded, scale: scale)
     }
@@ -97,12 +159,16 @@ final class VisualizerModel {
     }
 
     private func applyLayout() {
-        let layout: VisLayout = isShaded ? .shade(pixelDensity: scale >= 2 ? 2 : 1) : .main
-        renderer = VisRenderer(colors: colors, layout: layout)
-        pointScale = layout.pointScale
-        bars.maxHeight = layout.maxHeight
-        bars.smallVis = isShaded
-        bars.pushDown = isShaded ? 0 : (scale >= 2 ? 0 : 2)
+        if isShaded {
+            let layout = VisLayout.shade(pixelDensity: scale >= 2 ? 2 : 1)
+            renderer = VisRenderer(colors: colors, layout: layout)
+            pointScale = layout.pointScale
+            bars.maxHeight = layout.maxHeight
+            bars.smallVis = true
+            bars.pushDown = 0
+        } else {
+            pointScale = 1
+        }
         if player.state == .paused { render() } else { image = nil }
     }
 
@@ -157,16 +223,22 @@ final class VisualizerModel {
     }
 
     private func setTicking(_ ticking: Bool) {
-        if let link {
-            if link.isPaused == ticking { player.analyzer.resetCursor() }
-            link.isPaused = !ticking
+        if ticking, !isTicking {
+            // Resuming: re-lag the cursors, never replay what played before the pause.
+            player.analyzer.resetCursor()
+            audioSource.reset()
         }
+        isTicking = ticking
+        link?.isPaused = !ticking
         lastTickTime = nil
         fallbackTimer?.fireDate = ticking ? .now : .distantFuture
     }
 
-    private func applyState() {
-        switch player.state {
+    private func applyState() { apply(state: player.state) }
+
+    /// Follows a playback state; internal so tests drive it without a playing engine.
+    func apply(state: PlaybackState) {
+        switch state {
         case .stopped:
             setTicking(false)
             let (pushDown, maxHeight, smallVis) = (bars.pushDown, bars.maxHeight, bars.smallVis)
@@ -176,6 +248,8 @@ final class VisualizerModel {
             bars.smallVis = smallVis
             lastSampleCount = -1
             accumulator = 0
+            classic.reset()
+            audioSource.reset()
             image = nil
         case .paused:
             setTicking(false)   // the last image stays up, frozen
@@ -188,16 +262,30 @@ final class VisualizerModel {
 
     /// `now` is the frame's timestamp; `nominal` the frame duration, used for the first tick after a resume.
     /// `targetTimestamp - timestamp` alone would ignore dropped frames, and the cursor would fall a frame
-    /// further behind the audio with each one.
-    fileprivate func tick(now: CFTimeInterval, nominal: Double) {
+    /// further behind the audio with each one. Internal so tests drive the clock.
+    func tick(now: CFTimeInterval, nominal: Double) {
+        guard isTicking else { return }
         let dt = max(lastTickTime.map { now - $0 } ?? nominal, 0)
         lastTickTime = now
         guard mode != .off else { return }   // image is already nil; no analysis while off
-        tick(dt: dt)
+        if isShaded { tickShade(dt: dt) } else { tickMain(dt: dt) }
+    }
+
+    /// The package's display: feed what played since the last tick, advance the clock, render every Nth tick.
+    /// The clock advances on every tick, so the refresh rate doesn't change the falloff speeds.
+    private func tickMain(dt: Double) {
+        let state = Self.signposter.beginInterval("tick")
+        defer { Self.signposter.endInterval("tick", state) }
+        if let audio = audioSource.read(elapsed: dt) {
+            classic.feed(samples: audio.samples, channels: audio.channels, sampleRate: audio.sampleRate)
+        }
+        visClock += dt
+        tickCount += 1
+        if tickCount % max(settings.refreshRate, 1) == 0 { render() }
     }
 
     /// `dt` is real elapsed time: unclamped for the read cursor (it re-lags after long gaps), capped for the bars.
-    private func tick(dt: Double) {
+    private func tickShade(dt: Double) {
         let state = Self.signposter.beginInterval("tick")
         defer { Self.signposter.endInterval("tick", state) }
 
@@ -222,16 +310,32 @@ final class VisualizerModel {
 
     private func render() {
         guard mode != .off else { image = nil; return }
-        renderer.clear()
-        switch mode {
-        case .spectrum:
-            renderer.drawBars(heights: bars.heights, peaks: bars.peaks, pushDown: bars.pushDown)
-        case .oscilloscope:
-            renderer.drawOscilloscope(lastScope, pushDown: bars.pushDown)
-        case .off:
-            break
+        if isShaded {
+            renderer.clear()
+            switch mode {
+            case .spectrum:
+                renderer.drawBars(heights: bars.heights, peaks: bars.peaks, pushDown: bars.pushDown)
+            case .oscilloscope:
+                renderer.drawOscilloscope(lastScope, pushDown: bars.pushDown)
+            case .off:
+                break
+            }
+            image = renderer.makeImage()
+        } else {
+            image = Self.makeImage(classic.render(time: visClock), width: classic.width, height: classic.height)
         }
-        image = renderer.makeImage()
+        if image != nil { framesDrawn += 1 }
+    }
+
+    /// RGBA bytes as an sRGB image; every drawn pixel is opaque, so premultiplied equals straight.
+    private static func makeImage(_ rgba: [UInt8], width: Int, height: Int) -> CGImage? {
+        guard rgba.count == width * height * 4, let provider = CGDataProvider(data: Data(rgba) as CFData),
+              let space = CGColorSpace(name: CGColorSpace.sRGB)
+        else { return nil }
+        return CGImage(
+            width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4, space: space,
+            bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue), provider: provider,
+            decode: nil, shouldInterpolate: false, intent: .defaultIntent)
     }
 }
 

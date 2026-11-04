@@ -79,6 +79,21 @@ struct ProbeState: Decodable {
 
     /// The equalizer (#0207); nil from an older app.
     var eq: EQProbe?
+    /// The main window's display (#0261); nil from an older app.
+    var mainVisualizer: MainVisProbe?
+
+    struct MainVisProbe: Decodable {
+        var mode: String
+        var analyzerStyle: String
+        var bands: String
+        var peaks: Bool
+        var barFalloff: Int
+        var peakFalloff: Int
+        var scopeStyle: String
+        var refreshRate: Int
+        var engine: String
+        var framesDrawn: Int
+    }
 
     struct EQProbe: Decodable {
         var isEnabled: Bool
