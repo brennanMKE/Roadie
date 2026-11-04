@@ -215,6 +215,22 @@ Follows `docs/plex-music-library.md`:
   editor's display while the main window is shaded. The shade strip, QuickLook and `skintool` keep `VisRenderer`.
 - Children #0260 to #0264.
 
+**Streaming services** (survey, no milestone)
+- What a Mac app can reach directly at Apple Music, Spotify, Tidal, Qobuz, Pandora, Amazon Music, Deezer and YouTube
+  Music, and what Music Assistant can't: [design/streaming-services.md](design/streaming-services.md) (2026-11-03).
+  Official APIs, DRM and PCM, permissions, terms; the cross-service routes (Apple Events, Core Audio process taps,
+  MusicKit/iTunesLibrary); a comparison and a recommendation (Apple Music through Music.app first).
+
+**M20: Apple Music through the Music app** ([#0266](../issues/0266.md))
+- Roadie as a skinned front end for Music.app. Design in [design/apple-music.md](design/apple-music.md): a
+  `MusicAppKit` backend that drives Music with Apple Events and shows its now playing in the skinned windows (an
+  "Apple Music" source with a "Music" output); a Core Audio process tap on Music for the visualizer and MilkDrop; the
+  Library from iTunesLibrary, playing through a "Roadie" playlist in Music; the playlist editor mirroring Music's
+  current playlist; Roadie's EQ mirrored onto Music's; MusicKit catalog search last. New entitlement
+  `com.apple.security.automation.apple-events`; new keys `NSAppleEventsUsageDescription`, `NSAudioCaptureUsageDescription`,
+  `NSAppleMusicUsageDescription`.
+- Children #0267 to #0273.
+
 ## Verification
 - `swift test` for SkinKit and PlayerKit: the folder index, queue save and restore, Music Assistant decoding against
   recorded fixtures, and the connection-test error paths.
