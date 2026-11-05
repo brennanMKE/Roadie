@@ -116,6 +116,30 @@ struct MainMenuTests {
         #expect(item(.visualizationSettings)?.shortcut == MainMenuShortcut("k", [.command, .option]))
     }
 
+    @Test func rebindingChangesThePopUpShortcut() {
+        var shortcuts = ShortcutMap()
+        #expect(shortcuts.set(ShortcutBinding(key: "left", modifiers: [.command, .option]), for: .menuPlay))
+        #expect(shortcuts.set(ShortcutBinding(key: "g", modifiers: .command), for: .menuOpenFile))
+        let state = MainMenuState(shortcuts: shortcuts)
+        #expect(item(.play, state)?.shortcut == MainMenuShortcut("\u{F702}", [.command, .option]))
+        #expect(item(.openFiles, state)?.shortcut == MainMenuShortcut("g"))
+        #expect(item(.stop, state)?.shortcut == MainMenuShortcut("v", [.command, .control]))
+    }
+
+    @Test func fixedMenuBarCoversTheMenus() {
+        let playlist = PlaylistMenu.menuBarEntries(PlaylistMenuState()).compactMap { entry -> MainMenuShortcut? in
+            if case .item(let item) = entry { return item.shortcut }
+            return nil
+        }
+        let shortcuts = items(MainMenu.entries(MainMenuState())).compactMap(\.shortcut) + playlist
+        let rows = ShortcutAction.allCases.map(\.defaultBinding.menuShortcut)
+        let fixed = ShortcutMap.fixedMenuBar.map(\.0)
+        #expect(!shortcuts.isEmpty)
+        for shortcut in shortcuts {
+            #expect(rows.contains(shortcut) || fixed.contains(shortcut), "\(shortcut.key) isn't accounted for")
+        }
+    }
+
     @Test func visualizationSubmenuHasSettings() {
         let entries = MainMenu.visualizationEntries(MainMenuState())
         #expect(entries.count == 2)

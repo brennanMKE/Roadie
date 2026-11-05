@@ -28,6 +28,8 @@ public struct MainMenuState: Equatable, Sendable {
     public var canCheckForUpdates: Bool
     /// The visualization window is open (#0235).
     public var isVisualizationOpen: Bool
+    /// The rows the menu's Winamp twins read, so a pop-up can't drift from the menu bar (#0277).
+    public var shortcuts: ShortcutMap
 
     public init(
         timeMode: TimeMode = .elapsed, isEQWindowOpen: Bool = false, isPlaylistWindowOpen: Bool = false,
@@ -35,7 +37,7 @@ public struct MainMenuState: Equatable, Sendable {
         isMainShaded: Bool = false, isEQShaded: Bool = false, isPlaylistShaded: Bool = false,
         isRepeating: Bool = false, isShuffled: Bool = false, canNavigateSkins: Bool = false,
         isAlwaysOnTop: Bool = false, isDoubleSize: Bool = false, canCheckForUpdates: Bool = false,
-        isVisualizationOpen: Bool = false
+        isVisualizationOpen: Bool = false, shortcuts: ShortcutMap = .defaults
     ) {
         self.timeMode = timeMode
         self.isEQWindowOpen = isEQWindowOpen
@@ -51,12 +53,13 @@ public struct MainMenuState: Equatable, Sendable {
         self.isDoubleSize = isDoubleSize
         self.canCheckForUpdates = canCheckForUpdates
         self.isVisualizationOpen = isVisualizationOpen
+        self.shortcuts = shortcuts
     }
 }
 
 /// A key equivalent shown beside an item. In a popped-up menu it is display only; it must match the menu bar's.
 public struct MainMenuShortcut: Equatable, Sendable {
-    public struct Modifiers: OptionSet, Sendable {
+    public struct Modifiers: OptionSet, Hashable, Codable, Sendable {
         public let rawValue: Int
         public init(rawValue: Int) { self.rawValue = rawValue }
         public static let command = Modifiers(rawValue: 1 << 0)
@@ -107,7 +110,7 @@ public enum MainMenu {
             .item(MainMenuItem(.about, "About Roadie")),
             .item(MainMenuItem(.checkForUpdates, "Check for Updates…", isEnabled: state.canCheckForUpdates)),
             .separator,
-            .item(MainMenuItem(.openFiles, "Play File…", shortcut: MainMenuShortcut("o"))),
+            .item(MainMenuItem(.openFiles, "Play File…", shortcut: state.shortcuts.binding(for: .menuOpenFile).menuShortcut)),
             .item(MainMenuItem(.addFiles, "Add to Playlist…", shortcut: MainMenuShortcut("o", [.command, .option]))),
             .separator,
             .item(MainMenuItem(.toggleEQWindow, "Equalizer", checked: state.isEQWindowOpen, shortcut: MainMenuShortcut("2"))),
@@ -160,20 +163,20 @@ public enum MainMenu {
                     .togglePlaylistShade, "Playlist Windowshade", checked: state.isPlaylistShaded,
                     shortcut: MainMenuShortcut("p", [.command, .control]))),
             .separator,
-            .item(MainMenuItem(.toggleRepeat, "Repeat", checked: state.isRepeating, shortcut: MainMenuShortcut("r", [.command, .control]))),
-            .item(MainMenuItem(.toggleShuffle, "Shuffle", checked: state.isShuffled, shortcut: MainMenuShortcut("s", [.command, .control]))),
+            .item(MainMenuItem(.toggleRepeat, "Repeat", checked: state.isRepeating, shortcut: state.shortcuts.binding(for: .menuToggleRepeat).menuShortcut)),
+            .item(MainMenuItem(.toggleShuffle, "Shuffle", checked: state.isShuffled, shortcut: state.shortcuts.binding(for: .menuToggleShuffle).menuShortcut)),
         ]
     }
 
     public static func playbackEntries(_ state: MainMenuState) -> [MainMenuEntry] {
         [
-            .item(MainMenuItem(.previous, "Previous", shortcut: MainMenuShortcut("z", [.command, .control]))),
-            .item(MainMenuItem(.play, "Play", shortcut: MainMenuShortcut("x", [.command, .control]))),
-            .item(MainMenuItem(.pause, "Pause", shortcut: MainMenuShortcut("c", [.command, .control]))),
-            .item(MainMenuItem(.stop, "Stop", shortcut: MainMenuShortcut("v", [.command, .control]))),
-            .item(MainMenuItem(.next, "Next", shortcut: MainMenuShortcut("b", [.command, .control]))),
+            .item(MainMenuItem(.previous, "Previous", shortcut: state.shortcuts.binding(for: .menuPrevious).menuShortcut)),
+            .item(MainMenuItem(.play, "Play", shortcut: state.shortcuts.binding(for: .menuPlay).menuShortcut)),
+            .item(MainMenuItem(.pause, "Pause", shortcut: state.shortcuts.binding(for: .menuPause).menuShortcut)),
+            .item(MainMenuItem(.stop, "Stop", shortcut: state.shortcuts.binding(for: .menuStop).menuShortcut)),
+            .item(MainMenuItem(.next, "Next", shortcut: state.shortcuts.binding(for: .menuNext).menuShortcut)),
             .separator,
-            .item(MainMenuItem(.jumpToFile, "Jump to File\u{2026}", shortcut: MainMenuShortcut("j"))),
+            .item(MainMenuItem(.jumpToFile, "Jump to File\u{2026}", shortcut: state.shortcuts.binding(for: .menuJumpToFile).menuShortcut)),
         ]
     }
 
