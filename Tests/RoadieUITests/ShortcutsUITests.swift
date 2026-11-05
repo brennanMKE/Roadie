@@ -136,6 +136,25 @@ final class ShortcutsUITests: RoadieUITestCase {
         expectValue("menu.stop", "⌥⌘V")
     }
 
+    /// File › Open… is a view of its own, apart from the Playback menu's items.
+    func testRecordOpenFileShortcutFires() {
+        launchReady()
+        var opens: Int { roadie.probe?.panelRequests?.filter { $0 == "openFiles replace=true" }.count ?? 0 }
+        focusMain()
+        roadie.app.typeKey("o", modifierFlags: .command)
+        XCTAssertTrue(roadie.wait { opens == 1 }, "⌘O didn't open at its default; probe: \(roadie.probeJSON)")
+
+        openShortcuts()
+        record("menu.openFile", "p", [.option, .command], shows: "⌥⌘P")
+        closeSettings()
+        focusMain()
+        roadie.app.typeKey("p", modifierFlags: [.option, .command])
+        XCTAssertTrue(roadie.wait { opens == 2 }, "⌥⌘P didn't open; probe: \(roadie.probeJSON)")
+        roadie.app.typeKey("o", modifierFlags: .command)
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        XCTAssertEqual(opens, 2, "⌘O still opens; probe: \(roadie.probeJSON)")
+    }
+
     func testMenuRowRefusesABareKey() {
         launchReady()
         openShortcuts()
