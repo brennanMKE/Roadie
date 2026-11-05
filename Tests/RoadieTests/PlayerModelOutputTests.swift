@@ -122,6 +122,42 @@ final class PlayerModelOutputTests: PlayerModelTestCase {
         XCTAssertEqual(model.thisMacFeed, .musicAssistant)
     }
 
+    /// #0275: the pause flag can't stick. A pause whose stream end never comes, then a resume, then a real stream end
+    /// (the queue finished): This Mac goes back to its local queue. So does a stream end after Stop.
+    func testStreamEndAfterResumeOrStopHandsThisMacBack() async throws {
+        let model = try makeModel(scenario: .queueLoaded)
+        let server = try XCTUnwrap(model.scriptedMusicAssistant)
+        let speaker = try await selectSpeakerWithQueue(model)
+        try await waitUntil("the speaker plays") { model.nowPlaying.output == speaker && model.nowPlaying.state == .playing }
+        await model.musicAssistant.setLocalSendspinClientID(Self.sendspinClientID)
+        model.selectOutput(OutputDevice.thisMacID)
+        try await waitUntil("transfer") { self.commands(server).contains("player_queues/transfer") }
+        let sendspin = model.sendspinController.sendspin
+        sendspin.onStreamStarted?()
+        try await waitUntil("This Mac plays Music Assistant's queue") {
+            model.nowPlaying.output == OutputDevice.thisMacID && model.nowPlaying.state == .playing
+        }
+
+        // Pause with no stream end, then resume: the resume clears the pause.
+        model.perform(.playPause)
+        try await waitUntil("paused") { model.nowPlaying.state == .paused }
+        XCTAssertTrue(model.thisMacPauseSent)
+        model.perform(.playPause)
+        XCTAssertFalse(model.thisMacPauseSent, "a play/pause that resumes isn't a pause")
+        try await waitUntil("resumed") { model.nowPlaying.state == .playing }
+        sendspin.onStreamStopped?()  // the queue finished
+        XCTAssertEqual(model.thisMacFeed, .local)
+
+        // Stop, then the stream end that follows it.
+        sendspin.onStreamStarted?()
+        XCTAssertEqual(model.thisMacFeed, .musicAssistant)
+        try await waitUntil("This Mac plays again") { model.nowPlaying.state == .playing }
+        model.perform(.stop)
+        XCTAssertFalse(model.thisMacPauseSent)
+        sendspin.onStreamStopped?()
+        XCTAssertEqual(model.thisMacFeed, .local)
+    }
+
     /// A speaker has no balance: the refusal is quiet (the marquee already shows the balance text).
     func testRefusedBalanceOnASpeakerIsQuiet() async throws {
         let model = try makeModel(scenario: .queueLoaded)

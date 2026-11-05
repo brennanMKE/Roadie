@@ -14,8 +14,11 @@ public enum ThisMacFeedEvent: Sendable, Equatable {
     case musicAssistantPlayFailed(isStreaming: Bool)
     /// A Sendspin stream started.
     case streamStarted
-    /// The server ended the stream, or the Sendspin session dropped or was stopped.
+    /// The server ended the stream for good (Music Assistant stopped or left This Mac), or the Sendspin session
+    /// dropped or was stopped.
     case streamStopped
+    /// The server ended the stream because Music Assistant paused This Mac (#0275): its queue stays This Mac's.
+    case streamPaused
     /// Local files, the folder source or a playlist double-click.
     case localPlayRequested
 }
@@ -27,6 +30,7 @@ extension ThisMacFeed {
         case .musicAssistantPlayRequested, .streamStarted: return .musicAssistant
         case .musicAssistantPlayFailed(let isStreaming): return isStreaming ? .musicAssistant : .local
         case .streamStopped, .localPlayRequested: return .local
+        case .streamPaused: return self
         }
     }
 }

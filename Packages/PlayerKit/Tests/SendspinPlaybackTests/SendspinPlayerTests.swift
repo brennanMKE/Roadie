@@ -12,6 +12,7 @@ final class Rig {
     var started = 0
     var preempted = 0
     var stopped = 0
+    var sessionEnded = 0
     var session: FakeSendspinSession { factory.session }
     var player: Player { offline.player }
 
@@ -22,6 +23,7 @@ final class Rig {
         bridge.onStreamStarted = { [unowned self] in started += 1 }
         bridge.onStreamPreempted = { [unowned self] in preempted += 1 }
         bridge.onStreamStopped = { [unowned self] in stopped += 1 }
+        bridge.onSessionEnded = { [unowned self] in sessionEnded += 1 }
     }
 
     func connect() async throws {
@@ -167,6 +169,7 @@ final class Rig {
         rig.player.play(at: 0)
         #expect(rig.preempted == 1)
         #expect(rig.stopped == 0)
+        #expect(rig.sessionEnded == 0)
         #expect(!rig.bridge.isStreaming)
         #expect(!rig.player.isStreaming)
         await rig.bridge.stop()
@@ -196,29 +199,33 @@ final class Rig {
         rig.session.push(.streamEnded)
         #expect(await waitUntil { rig.stopped == 1 })
         #expect(rig.preempted == 0)
+        #expect(rig.sessionEnded == 0, "Music Assistant also ends the stream to pause (#0275); the session lives on")
         await rig.bridge.stop()
     }
 
-    @Test func disconnectNotifiesStopped() async throws {
+    /// #0275: a dropped session is reported apart from a server stream end, which may only be a pause.
+    @Test func disconnectNotifiesSessionEnded() async throws {
         let rig = try Rig()
         try await rig.connect()
         rig.session.push(.disconnected(.transport("closed")))
-        #expect(await waitUntil { rig.stopped >= 1 })
+        #expect(await waitUntil { rig.sessionEnded >= 1 })
         rig.session.push(.connected(try serverHello()))
         #expect(await waitUntil { rig.bridge.status == .connected(serverName: "Test Server") })
         await rig.startStream()
-        let before = rig.stopped
+        let before = rig.sessionEnded
         rig.session.push(.disconnected(.transport("closed")))
-        #expect(await waitUntil { rig.stopped > before })
+        #expect(await waitUntil { rig.sessionEnded > before })
         #expect(rig.preempted == 0)
+        #expect(rig.stopped == 0)
         await rig.bridge.stop()
     }
 
-    @Test func stopNotifiesStoppedWithoutAStream() async throws {
+    @Test func stopNotifiesSessionEndedWithoutAStream() async throws {
         let rig = try Rig()
         try await rig.connect()
         await rig.bridge.stop()
-        #expect(rig.stopped == 1)
+        #expect(rig.sessionEnded == 1)
+        #expect(rig.stopped == 0)
     }
 
     @Test func unauthorizedLeavesFailedStatus() async throws {

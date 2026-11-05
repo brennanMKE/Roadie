@@ -5,7 +5,7 @@ import Observation
 import os
 
 private let log = Logger(subsystem: "co.sstools.roadie", category: "AudioOutput")
-/// #0275: every change to the local queue's length, to find what removes tracks.
+/// #0275: changes to the local queue's length, at `.debug` (not persisted unless turned on).
 private let queueLog = Logger(subsystem: "co.sstools.roadie", category: "Queue")
 
 @MainActor
@@ -14,7 +14,7 @@ public final class Player: NowPlayingCommandTarget {
     public private(set) var queue = PlayQueue() {
         didSet {
             if oldValue.tracks.count != queue.tracks.count {
-                queueLog.notice("local queue \(oldValue.tracks.count, privacy: .public) -> \(self.queue.tracks.count, privacy: .public) tracks, current \(self.queue.currentIndex.map(String.init) ?? "none", privacy: .public), state \(String(describing: self.state), privacy: .public)")
+                queueLog.debug("local queue \(oldValue.tracks.count, privacy: .public) -> \(self.queue.tracks.count, privacy: .public) tracks, current \(self.queue.currentIndex.map(String.init) ?? "none", privacy: .public), state \(String(describing: self.state), privacy: .public)")
             }
             emitTrackChangeIfNeeded()
         }
@@ -192,7 +192,7 @@ public final class Player: NowPlayingCommandTarget {
     }
 
     public func removeTrack(at index: Int) {
-        queueLog.notice("removeTrack \(index, privacy: .public)")
+        queueLog.debug("removeTrack \(index, privacy: .public)")
         let removingCurrent = queue.currentIndex == index
         if removingCurrent { currentTime = 0 }   // before the queue change publishes the new track
         queue.remove(at: index)
@@ -210,7 +210,7 @@ public final class Player: NowPlayingCommandTarget {
     /// track goes, the transport restarts on the new current track with the same play/pause intent, or stops when the
     /// queue emptied. (Looping `removeTrack(at:)` would start and kill a load for every index.)
     public func removeTracks(at indices: IndexSet) {
-        queueLog.notice("removeTracks \(Array(indices), privacy: .public)")
+        queueLog.debug("removeTracks \(Array(indices), privacy: .public)")
         let valid = IndexSet(indices.filter { queue.tracks.indices.contains($0) })
         guard !valid.isEmpty else { return }
         let removingCurrent = queue.currentIndex.map { valid.contains($0) } ?? false
@@ -282,7 +282,7 @@ public final class Player: NowPlayingCommandTarget {
     }
 
     public func clearQueue() {
-        queueLog.notice("clearQueue")
+        queueLog.debug("clearQueue")
         if stream == nil { stop() }   // a server stream keeps playing; only the local list empties
         queue.removeAll()
     }

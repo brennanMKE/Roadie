@@ -75,6 +75,18 @@ struct PlaybackRouterTests {
         #expect(router.backend(for: OutputDevice.thisMacID, command: .next) === local)
     }
 
+    /// #0275: a pause ends the Sendspin stream, but transport on This Mac keeps going to Music Assistant.
+    @Test func pausedStreamKeepsTheFeed() {
+        let local = StubMusicBackend(sourceID: "folder")
+        let remote = StubMusicBackend(sourceID: "musicAssistant")
+        let feed = ThisMacFeedState()
+        feed.feed = .musicAssistant
+        let router = PlaybackRouter(local: local, remote: remote, feed: feed)
+        feed.feed = feed.feed.after(.streamPaused)
+        #expect(router.backend(for: OutputDevice.thisMacID, command: .togglePlayPause) === remote)
+        #expect(ThisMacFeed.local.after(.streamPaused) == .local)
+    }
+
     @Test func localPlayTakesThisMacBack() {
         #expect(ThisMacFeed.musicAssistant.after(.localPlayRequested) == .local)
     }
