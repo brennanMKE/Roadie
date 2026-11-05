@@ -3,6 +3,7 @@ import LibraryBrowser
 import MusicAssistantKit
 import MusicAssistantKitStub
 import MusicBackendKit
+import SkinKit
 import XCTest
 
 @testable import Roadie
@@ -152,7 +153,7 @@ final class PlayerModelOutputTests: PlayerModelTestCase {
         sendspin.onStreamStarted?()
         XCTAssertEqual(model.thisMacFeed, .musicAssistant)
         try await waitUntil("This Mac plays again") { model.nowPlaying.state == .playing }
-        model.perform(.stop)
+        model.perform(WinampHotkey.stop)
         XCTAssertFalse(model.thisMacPauseSent)
         sendspin.onStreamStopped?()
         XCTAssertEqual(model.thisMacFeed, .local)
