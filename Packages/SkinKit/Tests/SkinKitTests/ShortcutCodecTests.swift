@@ -31,10 +31,11 @@ struct ShortcutCodecTests {
     }
 
     @Test func malformedEntryKeepsTheRest() {
-        let map = decoded(#"{"version":1,"bindings":{"stop":7,"next":{"key":"a"},"play":{"key":"g","modifiers":0}}}"#)
+        let map = decoded(#"{"version":1,"bindings":{"stop":7,"next":{"key":"a"},"pause":null,"play":{"key":"g","modifiers":0}}}"#)
         #expect(map.binding(for: .play) == ShortcutBinding(key: "g"))
         #expect(map.binding(for: .stop) == ShortcutAction.stop.defaultBinding)
         #expect(map.binding(for: .next) == ShortcutAction.next.defaultBinding)
+        #expect(map.binding(for: .pause) == ShortcutAction.pause.defaultBinding)
     }
 
     @Test func unknownKeyNameKeepsTheRest() {
