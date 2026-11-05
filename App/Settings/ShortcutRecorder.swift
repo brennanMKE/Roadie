@@ -5,7 +5,7 @@ import SwiftUI
 
 /// A field that records a key (#0279, design docs/design/shortcuts.md §8). It's a button: focus doesn't record, so a
 /// keyboard user can Tab past it. A click, Space, Return or AXPress starts recording; then the next key commits, Esc
-/// cancels, and Tab cancels and moves on.
+/// cancels, Tab cancels and moves on, and a click anywhere else cancels.
 final class ShortcutRecorderView: NSView {
     static let prompt = "Press a shortcut…"
 
@@ -23,8 +23,10 @@ final class ShortcutRecorderView: NSView {
         didSet {
             needsDisplay = true
             NSAccessibility.post(element: self, notification: .valueChanged)
+            watchClicks(isRecording)
         }
     }
+    private var clickMonitor: Any?
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -91,6 +93,23 @@ final class ShortcutRecorderView: NSView {
 
     private func cancelRecording() {
         if isRecording { isRecording = false }
+    }
+
+    /// While recording, a click anywhere else in the app ends it: most controls, Reset among them, don't take first
+    /// responder, so the next key would rebind this row. Only clicks, and only while recording; keys still reach the
+    /// recorder through the responder chain.
+    private func watchClicks(_ watching: Bool) {
+        if let clickMonitor {
+            NSEvent.removeMonitor(clickMonitor)
+            self.clickMonitor = nil
+        }
+        guard watching else { return }
+        clickMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) { [weak self] event in
+            if let self, event.window !== self.window || !self.bounds.contains(self.convert(event.locationInWindow, from: nil)) {
+                self.cancelRecording()
+            }
+            return event
+        }
     }
 
     private func record(_ event: NSEvent) {

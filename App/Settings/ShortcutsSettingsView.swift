@@ -22,7 +22,9 @@ struct ShortcutsSettingsView: View {
                     .accessibilityIdentifier(AXID.Shortcuts.resetAll)
             }
         }
-        .frame(height: 450)
+        // An ideal height, because the form's own is all 27 rows. The window opens at 450 and can still change size; the
+        // form scrolls inside whatever it gets.
+        .frame(minHeight: 300, idealHeight: 450, maxHeight: .infinity)
     }
 
     private func section(_ title: String, _ caption: String, _ scope: ShortcutScope, _ store: ShortcutsStore) -> some View {
@@ -58,7 +60,7 @@ struct ShortcutRow: View {
                 Text(action.title)
                 Spacer()
                 ShortcutRecorder(
-                    title: action.title, displayString: current.displayString,
+                    title: spokenTitle, displayString: current.displayString,
                     identifier: AXID.Shortcuts.recorder(action.rawValue), refusalText: Self.refusalHint,
                     onRecordingStarted: { refused = false },
                     onCommit: commit)
@@ -69,6 +71,7 @@ struct ShortcutRow: View {
                 }
                 .controlSize(.small)
                 .disabled(current == action.defaultBinding)
+                .accessibilityLabel("Reset \(spokenTitle) shortcut")
                 .accessibilityIdentifier(AXID.Shortcuts.reset(action.rawValue))
             }
             if let note = refused ? Self.refusalHint : store.map.warning(for: action)?.text {
@@ -81,6 +84,11 @@ struct ShortcutRow: View {
                 .skinDisplay(AXID.Shortcuts.warning(action.rawValue), label: note, value: note)
             }
         }
+    }
+
+    /// VoiceOver's name for the row. Both sections have a Play, and every row has a Reset.
+    private var spokenTitle: String {
+        action.scope == .menuBar ? "Menu bar \(action.title)" : action.title
     }
 
     private func commit(_ binding: ShortcutBinding) -> Bool {

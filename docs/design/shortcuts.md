@@ -155,7 +155,7 @@ There are no notifications. Everything reads the map when it needs it:
 
 **Recorder and accessibility.** Batty starts recording on first responder and can record Tab, which traps a keyboard
 user. Roadie's recorder is a button: focus doesn't record. A click, Space, Return or AXPress starts it. While recording,
-the next key commits, Esc cancels, Tab cancels and moves on, and modifier-only presses do nothing.
+the next key commits, Esc cancels, Tab cancels and moves on, a click anywhere else cancels (a local mouse monitor that lives only while recording; keys are still not routed through a monitor, §1), and modifier-only presses do nothing.
 `performKeyEquivalent` swallows the key only while recording, so a menu item doesn't fire. VoiceOver reads a button
 labelled "Play shortcut" with value "X" or "Press a shortcut…", and commits and refusals are announced. A focus ring
 shows with Full Keyboard Access.

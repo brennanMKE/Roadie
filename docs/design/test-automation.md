@@ -208,7 +208,7 @@ Everything a user can do, and the test that proves it. **UI** names a class in `
 | Playback › Library ⌘L (opens on the search field, #0185) | UI `LibraryUITests.testCommandLOpensTheLibraryWithSearchFocused` (⌘L only; exists, #0205) |
 | Playback › Previous/Play/Pause/Stop/Next ⌃⌘Z X C V B | UI `MenuBarUITests.menuBarTransport` (rebinding: `ShortcutsUITests.testRecordMenuShortcutFiresAndOldOneDoesNot`) |
 | Playback › Jump to File… ⌘J | UI `JumpToFileUITests` |
-| Playback › Seek ±5 s ⌃⌘←/→, Volume ⌃⌘↑/↓ | UI `MenuBarUITests.seekAndVolumeShortcuts` (rebinding: `ShortcutsUITests.testRecordMenuShortcutFiresAndOldOneDoesNot`) |
+| Playback › Seek ±5 s ⌃⌘←/→, Volume ⌃⌘↑/↓ | UI `MenuBarUITests.seekAndVolumeShortcuts` (rebinding: the same `PlaybackMenuItems` code as Stop in `ShortcutsUITests.testRecordMenuShortcutFiresAndOldOneDoesNot`; these rows aren't rebound in a test) |
 | Playback › Shuffle ⌃⌘S, Repeat ⌃⌘R (check marks) | UI `MainWindowUITests.shuffleRepeatToggles` (the probe's `shuffle`/`repeatAll` is the assertion; XCUITest may not expose the check mark) |
 | Playback › Save Queue as Playlist…, Load Playlist from Library… (#0190) | UI `MusicAssistantUITests.testSaveQueueAsPlaylist` (`save_as_playlist`), `.testListLoadOffersLibraryPlaylist` (the Playback menu item is enabled, opens the picker and loads on a speaker; #0206); Unit `QueueSaveTargetTests`; `RoadieTests.QueueSaveTests` (saved, cancelled, server error; #0218) |
 | Playback › Favorite Current Track ⌃⌘L | UI `MusicAssistantUITests.testFavorites` (⌃⌘L sends `players/add_currently_playing_to_favorites` on a speaker; #0206); Unit `BackendFavoritesTests`, `RoadieTests.LibraryPlaylistActionsTests.testFavoriteCurrentTrackNotices` (#0215) |

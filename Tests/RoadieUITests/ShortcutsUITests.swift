@@ -81,6 +81,9 @@ final class ShortcutsUITests: RoadieUITestCase {
     func testEveryWinampKeyHasARow() {
         launchReady()
         openShortcuts()
+        // The form scrolls inside a window of a usual size; it doesn't grow to hold all the rows.
+        let height = settingsWindow.frame.height
+        XCTAssertTrue((400...700).contains(height), "Settings is \(height) tall on this tab")
         let rows = [
             ("previous", "Z"), ("play", "X"), ("pause", "C"), ("stop", "V"), ("next", "B"), ("playPause", "Space"),
             ("seekBack", "←"), ("seekForward", "→"), ("volumeUp", "↑"), ("volumeDown", "↓"),
@@ -175,6 +178,38 @@ final class ShortcutsUITests: RoadieUITestCase {
         roadie.app.typeKey("k", modifierFlags: [])
         RunLoop.current.run(until: Date().addingTimeInterval(0.5))
         expectValue("play", "X")
+    }
+
+    /// Recording ends on a click anywhere else; otherwise the next key, pressed for something else, rebinds the row.
+    func testClickingElsewhereEndsRecording() {
+        launchReady()
+        openShortcuts()
+        func expectIdle(_ action: String, shows value: String, line: UInt = #line) {
+            expectValue(action, value, line: line)
+            roadie.app.typeKey("m", modifierFlags: [])
+            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+            expectValue(action, value, line: line)
+        }
+
+        // Another row's Reset.
+        record("stop", "k", shows: "K")
+        startRecording("play")
+        roadie.click(reset("stop"))
+        expectValue("stop", "V")
+        expectIdle("play", shows: "X")
+
+        // The row's own Reset.
+        record("play", "a", shows: "A")
+        startRecording("play")
+        roadie.click(reset("play"))
+        expectIdle("play", shows: "X")
+
+        // Reset All, with this row already at its default.
+        record("play", "a", shows: "A")
+        startRecording("stop")
+        roadie.click(resetAll)
+        expectValue("play", "X")
+        expectIdle("stop", shows: "V")
     }
 
     func testRecordingDoesNotFireTheMenu() {
