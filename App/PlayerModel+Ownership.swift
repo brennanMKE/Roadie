@@ -87,6 +87,7 @@ extension PlayerModel {
     /// Music Assistant started streaming to This Mac. A stream Roadie didn't ask for while a speaker is the target
     /// makes This Mac the target and stops the speaker, so the two never play at once.
     func streamStarted() {
+        thisMacPauseSent = false
         applyFeed(.streamStarted)
         let requested = ownStreamRequested
         ownStreamRequested = false
@@ -96,6 +97,33 @@ extension PlayerModel {
         else { return }
         adopt(OutputDevice.thisMacID)
         stopOthers(startingOn: OutputDevice.thisMacID)
+    }
+
+    /// #0275: records a pause sent to Music Assistant for This Mac while it plays (Space, C, Pause, the media keys).
+    /// Only a pause of playing audio sets it, so a play/pause that resumes, or any other transport command, clears
+    /// it; a later real stream end then still hands This Mac back.
+    func notePauseSent(_ command: TransportCommand) {
+        guard selectedOutput == OutputDevice.thisMacID, thisMacFeed == .musicAssistant else {
+            thisMacPauseSent = false
+            return
+        }
+        switch command {
+        case .pause, .togglePlayPause: thisMacPauseSent = nowPlaying.state == .playing
+        case .play, .stop, .next, .previous: thisMacPauseSent = false
+        case .seek, .setVolume, .setBalance, .setShuffle, .setRepeat: break
+        }
+    }
+
+    /// The server ended This Mac's stream. Music Assistant ends a Sendspin stream to pause it too (#0275): after a
+    /// pause Roadie sent, or while Music Assistant reports This Mac paused, the feed stays on Music Assistant, so the
+    /// playlist keeps its queue and play/pause resumes there. Otherwise This Mac plays its local queue again.
+    func streamEndedByServer() {
+        let reportsPaused = selectedOutput == OutputDevice.thisMacID && thisMacFeed == .musicAssistant
+            && nowPlaying.output == OutputDevice.thisMacID && nowPlaying.state == .paused
+        let paused = thisMacPauseSent || reportsPaused
+        thisMacPauseSent = false
+        Self.ownershipLog.debug("This Mac stream ended by the server, paused: \(paused, privacy: .public)")
+        applyFeed(paused ? .streamPaused : .streamStopped)
     }
 
     /// The stop sent on quit: the target speaker and This Mac's Music Assistant player, capped at

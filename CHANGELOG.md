@@ -17,6 +17,10 @@ All notable changes to Roadie are recorded here. The format is a strict subset o
 
 - The main window's visualizer is now drawn by MilkDropMetalKit's classic Winamp display: a log-frequency analyzer with dB heights, in the skin's colours.
 
+### Fixed
+
+- Pausing music that Music Assistant plays on This Mac (Space, C or Pause) no longer empties the playlist editor, and Space or Play resumes it.
+
 ## [0.0.5] - 2026-10-30
 
 ### Added

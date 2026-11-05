@@ -157,6 +157,9 @@ final class PlayerModel {
     @ObservationIgnored var musicAssistantIsConnected = false
     /// Roadie itself asked Music Assistant to play on This Mac; cleared when the stream starts.
     @ObservationIgnored var ownStreamRequested = false
+    /// Roadie sent a pause to Music Assistant for This Mac while it played (#0275), so the next server stream end is
+    /// that pause. Cleared by any other transport command, a stream start, the session ending, and that stream end.
+    @ObservationIgnored var thisMacPauseSent = false
     private(set) var nowPlaying: NowPlaying = .idle(on: OutputDevice.thisMacID) {
         // Open on play (#0241).
         didSet { if oldValue.state != nowPlaying.state { visualization.playbackStateChanged(to: nowPlaying.state) } }
@@ -588,8 +591,13 @@ final class PlayerModel {
         playlist.onRemoteNotice = { [weak self] text in self?.post(StatusNotice(text: text)) }
         // Music Assistant started playing on this Mac (from Roadie, its own UI, Home Assistant or a phone).
         stack.sendspin.onStreamStarted = { [weak self] in self?.streamStarted() }
-        // The server ended the stream, or the session dropped or was stopped: This Mac plays its local queue again.
-        stack.sendspin.onStreamStopped = { [weak self] in self?.applyFeed(.streamStopped) }
+        // The server ended the stream: a pause keeps Music Assistant's queue, a stop hands This Mac back (#0275).
+        stack.sendspin.onStreamStopped = { [weak self] in self?.streamEndedByServer() }
+        // The session dropped or was stopped: This Mac plays its local queue again.
+        stack.sendspin.onSessionEnded = { [weak self] in
+            self?.thisMacPauseSent = false
+            self?.applyFeed(.streamStopped)
+        }
         // Local playback took the node: Music Assistant stops sending.
         stack.sendspin.onStreamPreempted = { [weak self] in
             guard let self else { return }
@@ -1041,6 +1049,7 @@ final class PlayerModel {
     func next() { send(.next) }
 
     func send(_ command: TransportCommand) {
+        notePauseSent(command)
         commandStream.yield((command, selectedOutput))
     }
 
@@ -1122,7 +1131,7 @@ final class PlayerModel {
 
     /// One Winamp hotkey, from the Playback menu or a bare key in a skinned window.
     func perform(_ hotkey: WinampHotkey) {
-        Self.log.notice("perform hotkey \(String(describing: hotkey), privacy: .public) state \(String(describing: self.playbackState), privacy: .public) output \(String(describing: self.selectedOutput), privacy: .public)")
+        Self.log.debug("perform hotkey \(String(describing: hotkey), privacy: .public) state \(String(describing: self.playbackState), privacy: .public) output \(String(describing: self.selectedOutput), privacy: .public)")
         switch hotkey {
         case .previous: previous()
         case .play: play()

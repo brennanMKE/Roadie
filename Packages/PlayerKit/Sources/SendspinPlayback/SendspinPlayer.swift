@@ -23,9 +23,12 @@ public final class SendspinPlayer {
     @ObservationIgnored public var onStreamStarted: (() -> Void)?
     /// Called when local playback took the node (the app asks Music Assistant to stop sending, #0109).
     @ObservationIgnored public var onStreamPreempted: (() -> Void)?
-    /// Called when the server ended the stream, or the session dropped or was stopped (#0114); never called for a
-    /// local preemption. Runs on the main actor.
+    /// Called when the server ended a running stream (`stream/end`, #0114). Music Assistant also ends the stream to
+    /// pause This Mac (#0275), so this alone doesn't mean playback stopped. Never called for a local preemption or
+    /// when the session ends. Runs on the main actor.
     @ObservationIgnored public var onStreamStopped: (() -> Void)?
+    /// Called when the session dropped or was stopped (#0114, #0275), with or without a stream. Runs on the main actor.
+    @ObservationIgnored public var onSessionEnded: (() -> Void)?
 
     @ObservationIgnored private let makeSession: @Sendable (SendspinConnectionConfiguration) -> any SendspinSessionDriving
     @ObservationIgnored private var session: (any SendspinSessionDriving)?
@@ -87,7 +90,7 @@ public final class SendspinPlayer {
         generation += 1
         endStreamFromServer()
         status = .off
-        onStreamStopped?()
+        onSessionEnded?()
         await session?.stop(reason: reason)
     }
 
@@ -150,7 +153,7 @@ public final class SendspinPlayer {
         case .disconnected(let error):
             endStreamFromServer()
             status = error.map { Status.failed($0.localizedDescription) } ?? .connecting
-            onStreamStopped?()
+            onSessionEnded?()
         case .synchronized, .groupUpdated:
             break
         }
