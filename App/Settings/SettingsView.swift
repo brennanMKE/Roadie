@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The Settings tabs; the selection persists so another window (the Welcome, #0169) can pick one before opening Settings.
 enum SettingsTab: String {
-    case library, musicAssistant, skins, visualization, updates
+    case library, musicAssistant, skins, visualization, shortcuts, updates
     static let defaultsKey = "settingsSelectedTab"
 }
 
@@ -23,6 +23,9 @@ struct SettingsView: View {
             VisualizationSettingsView()
                 .tabItem { Label("Visualization", systemImage: "waveform") }
                 .tag(SettingsTab.visualization)
+            ShortcutsSettingsView()
+                .tabItem { Label("Shortcuts", systemImage: "keyboard") }
+                .tag(SettingsTab.shortcuts)
             UpdatesSettingsView()
                 .tabItem { Label("Updates", systemImage: "arrow.down.circle") }
                 .tag(SettingsTab.updates)

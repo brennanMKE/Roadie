@@ -102,7 +102,8 @@ public struct ShortcutMap: Equatable, Sendable {
     ]
 
     /// The menu bar's shortcuts that aren't rows, from `RoadieApp`, `SkinsCommands`, `PlaybackCommands`, `MainMenu`,
-    /// `PlaylistMenu`, `LibraryWindowView`, `ArtistListView` and AppKit's Edit menu.
+    /// `PlaylistMenu`, `LibraryWindowView`, `ArtistListView`, and the system's items: the Edit menu, Close All (⌥⌘W) and
+    /// Help (⌘?).
     public static let fixedMenuBar: [(MainMenuShortcut, String)] = {
         let control: MainMenuShortcut.Modifiers = [.control, .command]
         let option: MainMenuShortcut.Modifiers = [.option, .command]
