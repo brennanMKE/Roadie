@@ -29,7 +29,10 @@ final class AXIDTests: XCTestCase {
     /// Lower-case dotted segments; a segment after the first may be camel case (`pl.runningTime`, design §3.2).
     func testIdentifiersUseTheDottedScheme() throws {
         let regex = try NSRegularExpression(pattern: "^[a-z]+(\\.[a-z0-9][a-zA-Z0-9]*)+$")
-        for id in AXID.all + AXID.EQ.bands + [AXID.PL.row(12), AXID.Jump.row(3)] {
+        for id in AXID.all + AXID.EQ.bands + [
+            AXID.PL.row(12), AXID.Jump.row(3), AXID.Shortcuts.recorder("menu.play"), AXID.Shortcuts.reset("play"),
+            AXID.Shortcuts.warning("menu.toggleRepeat"),
+        ] {
             let range = NSRange(id.startIndex..., in: id)
             XCTAssertNotNil(regex.firstMatch(in: id, range: range), id)
         }

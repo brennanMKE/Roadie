@@ -8,6 +8,7 @@ All notable changes to Roadie are recorded here. The format is a strict subset o
 
 ### Added
 
+- Settings › Shortcuts: change any of the Winamp keys and the Playback menu's shortcuts. Today's keys stay the defaults.
 - Winamp's visualizer options in the visualizer's right-click and V menus: analyzer style, peaks, bands, oscilloscope style, analyzer and peak falloff, and refresh rate.
 - Settings › Visualization › Main Window: the built-in visualizer's mode, analyzer and oscilloscope styles, falloff speeds and refresh rate.
 - While the main window is shaded, the playlist editor's bottom bar shows the visualizer, as in Winamp 2.

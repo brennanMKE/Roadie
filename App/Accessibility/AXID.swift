@@ -228,9 +228,18 @@ enum AXID {
                           flashNotice, flashNoticeContinue] + Overlay.all + Readout.all + Settings.all
     }
 
+    /// Settings › Shortcuts (#0279). `rawValue` is a `ShortcutAction`'s.
+    enum Shortcuts {
+        static func recorder(_ rawValue: String) -> String { "shortcut.recorder.\(rawValue)" }
+        static func reset(_ rawValue: String) -> String { "shortcut.reset.\(rawValue)" }
+        static func warning(_ rawValue: String) -> String { "shortcut.warning.\(rawValue)" }
+        static let resetAll = "shortcut.resetAll"
+        static let all = [resetAll]
+    }
+
     static let probe = "state.probe"
 
     /// Every static identifier, for the uniqueness test.
     static let all: [String] =
-        Main.all + EQ.all + PL.all + Shade.all + Jump.all + Library.all + Skins.all + Vis.all + [probe]
+        Main.all + EQ.all + PL.all + Shade.all + Jump.all + Library.all + Skins.all + Vis.all + Shortcuts.all + [probe]
 }

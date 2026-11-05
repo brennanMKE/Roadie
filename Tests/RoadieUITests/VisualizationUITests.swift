@@ -502,23 +502,6 @@ final class VisualizationUITests: RoadieUITestCase {
 
     // MARK: Settings › Visualization › Main Window (#0263)
 
-    /// Scrolls the Settings form until `element` lies inside its scroll view (the pane is taller than the window;
-    /// `scrollToElement` doesn't exist on macOS).
-    private func reveal(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(element.waitForExistence(timeout: 5), "no \(element)", file: file, line: line)
-        let form = roadie.app.scrollViews.containing(.any, identifier: AXID.Vis.Settings.mode).firstMatch
-        // Which sign of deltaY scrolls down isn't documented, so start with one and flip it whenever a scroll
-        // doesn't bring the element closer to the middle of the form.
-        var sign: CGFloat = -1
-        for _ in 0..<12 where !form.frame.contains(element.frame) {
-            let before = abs(element.frame.midY - form.frame.midY)
-            let below: CGFloat = element.frame.midY > form.frame.midY ? 1 : -1
-            form.scroll(byDeltaX: 0, deltaY: 60 * sign * below)
-            if abs(element.frame.midY - form.frame.midY) >= before { sign = -sign }
-        }
-        XCTAssertTrue(form.frame.contains(element.frame), "couldn't scroll to \(element)", file: file, line: line)
-    }
-
     func testMainWindowSectionChangesTheDisplay() {
         launchPlain()
         openVisualizationSettings()
