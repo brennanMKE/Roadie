@@ -30,6 +30,19 @@ struct ShortcutActionTests {
         }
     }
 
+    @Test func defaultsAreTodaysKeys() {
+        let expected: [ShortcutAction: String] = [
+            .previous: "Z", .play: "X", .pause: "C", .stop: "V", .next: "B", .playPause: "Space",
+            .seekBack: "←", .seekForward: "→", .volumeUp: "↑", .volumeDown: "↓",
+            .toggleShuffle: "S", .toggleRepeat: "R", .openFile: "L", .jumpToFile: "J",
+            .menuPrevious: "⌃⌘Z", .menuPlay: "⌃⌘X", .menuPause: "⌃⌘C", .menuStop: "⌃⌘V", .menuNext: "⌃⌘B",
+            .menuSeekBack: "⌃⌘←", .menuSeekForward: "⌃⌘→", .menuVolumeUp: "⌃⌘↑", .menuVolumeDown: "⌃⌘↓",
+            .menuToggleShuffle: "⌃⌘S", .menuToggleRepeat: "⌃⌘R", .menuOpenFile: "⌘O", .menuJumpToFile: "⌘J",
+        ]
+        #expect(expected.count == ShortcutAction.allCases.count)
+        for action in ShortcutAction.allCases { #expect(action.defaultBinding.displayString == expected[action]) }
+    }
+
     @Test func repeatFollowsTheAction() {
         #expect(ShortcutAction.allCases.filter(\.repeats) == [.seekBack, .seekForward, .volumeUp, .volumeDown])
     }

@@ -55,7 +55,9 @@ letter from the Library's search and Jump to File. So:
   the three skinned windows only. Library, Jump to File and Settings are other windows and never reach it.
 - A menu bar row must include ⌘. The recorder refuses anything else (beep, a hint under the row, an announcement), and
   decoding drops a stored one, so it can't arrive from a hand-edited or older file.
-- ⌃-only and ⌥-only combos are refused for the same reason: ⌃A and ⌃K edit text, ⌥ types characters.
+- ⌃-only and ⌥-only combos are refused on a menu bar row by the same ⌘ rule: ⌃A and ⌃K edit text, ⌥ types characters.
+  A window row may use them, as it may any key: `keyDown` gets ⌃A only after everything ahead of it passed on it, so a
+  text field keeps its keys.
 
 ## 4. The Visualization window
 
@@ -113,7 +115,7 @@ Format, in `configuration.defaults` under `keyboardShortcuts`:
 - **Sparse**: only rows that differ from the default. Reset removes the entry, and a later change of default reaches
   everyone who didn't touch that row.
 - **Tolerant**: each entry decodes alone. An unknown action, a malformed entry, a key name this version doesn't know or
-  a menu bar row without ⌘ falls back to that row's default and keeps the rest. Garbage data is all defaults. A higher
+  a modifier bit Roadie doesn't have, or a menu bar row without ⌘ falls back to that row's default and keeps the rest. Garbage data is all defaults. A higher
   `version` still reads what it can.
 
 ## 6. The repeat rule
@@ -127,10 +129,14 @@ Warn and save, as Batty does, except the refusal in §3. A row shows at most one
 
 | Warning | When | Text |
 |---|---|---|
-| `.reserved` | ⌘Q ⌘H ⌥⌘H ⌘M ⌘W ⌘Tab ⌘\` ⌘, ⌘Space ⌃⌘Space ⌃⌘Q ⇧⌘3 ⇧⌘4 ⇧⌘5 | Reserved by macOS. Choose a different shortcut. |
+| `.reserved` | ⌘Q ⌘H ⌥⌘H ⌘M ⌘W ⌘\` ⌘, ⌘Space ⌃⌘Space ⌃⌘Q ⇧⌘3 ⇧⌘4 ⇧⌘5 | Reserved by macOS. Choose a different shortcut. |
 | `.usedBy(action)` | Another row with the same binding and a different `hotkey`, in any section. Both rows warn; the first in catalog order wins | Used by Pause |
-| `.usedByMenu(title)` | A fixed menu bar shortcut (`ShortcutMap.fixedMenuBar`): ⌘S, ⌘K, ⌘L, ⌘1–3, ⌃⌘W/E/P/L, ⌥⌘O, ⇧⌘O, ⌘], ⌘[, ⇧⌘R, ⌥⌘1–3, ⌥⌘L, ⌥⌘S, ⇧⌘K, ⌥⌘K, ⌘N, ⌘⌫, Edit's ⌘A/C/V/X/Z and ⇧⌘Z | Used by Skin Library… in the menu bar |
+| `.usedByMenu(title)` | A fixed menu bar shortcut (`ShortcutMap.fixedMenuBar`): ⌘S, ⌘K, ⌘L, ⌘1–3, ⌃⌘W/E/P/L, ⌥⌘O, ⇧⌘O, ⌘], ⌘[, ⇧⌘R, ⌥⌘1–3, ⌥⌘L, ⌥⌘S, ⇧⌘K, ⌥⌘K, ⌘N, ⌘⌫, ⌘Q (`.reserved` shows first), Edit's ⌘A/C/V/X/Z and ⇧⌘Z | Used by Skin Library… in the menu bar |
 | `.playlistKey(title)` | A window row on bare Q, Delete or Return | In the playlist editor's list this key is Queue. |
+
+⌘Tab isn't listed because Tab can't be bound. ⇧⌘3, 4 and 5 are stored as ⌘#, ⌘$ and ⌘%, because §5 drops ⇧ from a symbol,
+so they match a US layout only. On another layout the binding saves without the warning. Fixing that would mean storing
+key codes, which isn't worth it for an advisory.
 
 The window row Play on ⌃⌘X beside the menu row Play on ⌃⌘X is harmless (same `hotkey`), so no warning. The defaults show
 none, which a test pins.

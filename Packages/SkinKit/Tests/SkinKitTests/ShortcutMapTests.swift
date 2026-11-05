@@ -33,6 +33,16 @@ struct ShortcutMapTests {
         }
     }
 
+    @Test func windowRowTakesControlOnlyAndOptionOnly() {
+        let control = rebind(.play, ShortcutBinding(key: "a", modifiers: .control))
+        #expect(press(control, "a", control: true) == .play)
+        #expect(press(control, "a") == nil)
+        let option = rebind(.play, ShortcutBinding(key: "a", modifiers: .option))
+        #expect(
+            option.hotkey(charactersIgnoringModifiers: "a", command: false, control: false, option: true, shift: false,
+                          isRepeat: false) == .play)
+    }
+
     @Test func seekOnALetterRepeats() {
         #expect(press(rebind(.seekForward, ShortcutBinding(key: "a")), "a", isRepeat: true) == .seekForward)
     }
