@@ -133,6 +133,8 @@ public struct ShortcutMap: Equatable, Sendable {
             (MainMenuShortcut("k", option), "Visualization Settings\u{2026}"),
             (MainMenuShortcut("n"), "New Playlist"),
             (MainMenuShortcut("\u{8}"), "Delete Playlist"),
+            (MainMenuShortcut("w", option), "Close All"),
+            (MainMenuShortcut("?"), "Roadie Help"),
             (MainMenuShortcut("a"), "Select All"),
             (MainMenuShortcut("c"), "Copy"),
             (MainMenuShortcut("v"), "Paste"),

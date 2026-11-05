@@ -33,7 +33,8 @@ final class MenuShortcutConversionTests: PlayerModelTestCase {
         func walk(_ menu: NSMenu) {
             for item in menu.items {
                 if let submenu = item.submenu { walk(submenu) }
-                guard !item.keyEquivalent.isEmpty else { continue }
+                // The system's Dictation and Emoji items use Globe, which no binding has, so they aren't bare D and E.
+                guard !item.keyEquivalent.isEmpty, !item.keyEquivalentModifierMask.contains(.function) else { continue }
                 let shortcut = Self.shortcut(of: item)
                 if !known.contains(shortcut) { unknown.append("\(item.title): \(shortcut)") }
             }
