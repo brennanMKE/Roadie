@@ -118,8 +118,10 @@ struct MainMenuTests {
 
     @Test func rebindingChangesThePopUpShortcut() {
         var shortcuts = ShortcutMap()
-        #expect(shortcuts.set(ShortcutBinding(key: "left", modifiers: [.command, .option]), for: .menuPlay))
-        #expect(shortcuts.set(ShortcutBinding(key: "g", modifiers: .command), for: .menuOpenFile))
+        let accepted = shortcuts.set(ShortcutBinding(key: "left", modifiers: [.command, .option]), for: .menuPlay)
+        #expect(accepted)
+        let acceptedToo = shortcuts.set(ShortcutBinding(key: "g", modifiers: .command), for: .menuOpenFile)
+        #expect(acceptedToo)
         let state = MainMenuState(shortcuts: shortcuts)
         #expect(item(.play, state)?.shortcut == MainMenuShortcut("\u{F702}", [.command, .option]))
         #expect(item(.openFiles, state)?.shortcut == MainMenuShortcut("g"))

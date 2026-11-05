@@ -9,15 +9,18 @@ struct ShortcutCodecTests {
 
     @Test func roundTripsOverrides() {
         var map = ShortcutMap()
-        #expect(map.set(ShortcutBinding(key: "a", modifiers: [.shift, .option]), for: .play))
-        #expect(map.set(ShortcutBinding(key: "f5", modifiers: .command), for: .menuStop))
+        let accepted = map.set(ShortcutBinding(key: "a", modifiers: [.shift, .option]), for: .play)
+        #expect(accepted)
+        let acceptedToo = map.set(ShortcutBinding(key: "f5", modifiers: .command), for: .menuStop)
+        #expect(acceptedToo)
         #expect(ShortcutMap(data: map.encoded()) == map)
     }
 
     @Test func storesOnlyOverrides() throws {
         #expect(ShortcutMap.defaults.encoded() == nil)
         var map = ShortcutMap()
-        #expect(map.set(ShortcutBinding(key: "a"), for: .play))
+        let accepted = map.set(ShortcutBinding(key: "a"), for: .play)
+        #expect(accepted)
         let data = try #require(map.encoded())
         #expect(String(decoding: data, as: UTF8.self) == #"{"bindings":{"play":{"key":"a","modifiers":0}},"version":1}"#)
     }

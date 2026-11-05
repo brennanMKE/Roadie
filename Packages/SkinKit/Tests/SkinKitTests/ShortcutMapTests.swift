@@ -10,7 +10,8 @@ struct ShortcutMapTests {
 
     private func rebind(_ action: ShortcutAction, _ binding: ShortcutBinding) -> ShortcutMap {
         var map = ShortcutMap()
-        #expect(map.set(binding, for: action))
+        let accepted = map.set(binding, for: action)
+        #expect(accepted)
         return map
     }
 
@@ -50,13 +51,15 @@ struct ShortcutMapTests {
     @Test func settingTheDefaultRemovesTheOverride() {
         var map = rebind(.play, ShortcutBinding(key: "a"))
         #expect(map != .defaults)
-        #expect(map.set(ShortcutBinding(key: "x"), for: .play))
+        let accepted = map.set(ShortcutBinding(key: "x"), for: .play)
+        #expect(accepted)
         #expect(map == .defaults)
     }
 
     @Test func resetAllClearsOverrides() {
         var map = rebind(.play, ShortcutBinding(key: "a"))
-        #expect(map.set(ShortcutBinding(key: "g", modifiers: .command), for: .menuPlay))
+        let accepted = map.set(ShortcutBinding(key: "g", modifiers: .command), for: .menuPlay)
+        #expect(accepted)
         map.reset(.play)
         #expect(map.binding(for: .play) == ShortcutAction.play.defaultBinding)
         #expect(map != .defaults)
@@ -106,7 +109,8 @@ struct ShortcutMapTests {
 
     @Test func setRefusesABareMenuBinding() {
         var map = ShortcutMap()
-        #expect(!map.set(ShortcutBinding(key: "a"), for: .menuPlay))
+        let accepted = map.set(ShortcutBinding(key: "a"), for: .menuPlay)
+        #expect(!accepted)
         #expect(map == .defaults)
     }
 }
