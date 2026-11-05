@@ -40,13 +40,16 @@ final class SkinWindow: NSWindow {
         if event.type == .leftMouseDown { onLeftMouseDown?() }
     }
 
-    /// A bare Winamp key (Z X C V B, Space, arrows, S R L J) pressed while this window is key.
+    /// A window row's key (by default the bare Winamp keys) pressed while this window is key.
     var onHotkey: ((WinampHotkey) -> Void)?
+
+    /// The current bindings, read on each key press.
+    var shortcutMap: () -> ShortcutMap = { .defaults }
 
     /// Reached only at the end of a skinned window's responder chain, so text fields in other windows never lose keys.
     override func keyDown(with event: NSEvent) {
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
-        if let hotkey = WinampHotkeys.hotkey(
+        if let hotkey = shortcutMap().hotkey(
             charactersIgnoringModifiers: event.charactersIgnoringModifiers ?? "",
             command: flags.contains(.command), control: flags.contains(.control),
             option: flags.contains(.option), shift: flags.contains(.shift), isRepeat: event.isARepeat),

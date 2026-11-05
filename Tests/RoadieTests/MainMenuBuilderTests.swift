@@ -38,6 +38,22 @@ final class MainMenuBuilderTests: PlayerModelTestCase {
         XCTAssertFalse(model.visualization.isOpen)
     }
 
+    /// `mainMenuState` carries the store's map, so a rebinding reaches the skinned menus on the next pop-up (#0278).
+    func testModelMenuFollowsTheStore() throws {
+        let model = try makeModel()
+        XCTAssertTrue(model.shortcuts.set(ShortcutBinding(key: "p", modifiers: [.command, .shift]), for: .menuPlay))
+        var menu = MainMenuBuilder.menu(MainMenu.entries(model.mainMenuState), perform: { _ in })
+        var item = try XCTUnwrap(findItem(titled: "Play", in: menu))
+        XCTAssertEqual(item.keyEquivalent, "p")
+        XCTAssertEqual(item.keyEquivalentModifierMask, [.command, .shift])
+
+        XCTAssertTrue(model.shortcuts.set(ShortcutBinding(key: "left", modifiers: .command), for: .menuPlay))
+        menu = MainMenuBuilder.menu(MainMenu.entries(model.mainMenuState), perform: { _ in })
+        item = try XCTUnwrap(findItem(titled: "Play", in: menu))
+        XCTAssertEqual(item.keyEquivalent, "\u{F702}")
+        XCTAssertEqual(item.keyEquivalentModifierMask, [.command])
+    }
+
     private func assertMenu(_ menu: NSMenu, matches entries: [MainMenuEntry], file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertEqual(menu.items.count, entries.count, "item count in \(menu.title)", file: file, line: line)
         for (item, entry) in zip(menu.items, entries) {

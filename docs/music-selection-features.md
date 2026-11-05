@@ -49,7 +49,7 @@ Webamp (webamp.org) is useful for the 2.x playlist editor and ADD menu, but it h
 
 | Area | Where | Notes |
 |---|---|---|
-| Bare Winamp hotkeys | `SkinKit/Layout/WinampHotkeys.swift`, `App/Window/SkinWindow.swift` `keyDown` | Z X C V B, Space (play/pause, #0274), arrows, S R L J. |
+| Bare Winamp hotkeys | `SkinKit/Shortcuts/ShortcutMap.swift`, `App/Shortcuts/ShortcutsStore.swift`, `App/Window/SkinWindow.swift` `keyDown` | By default Z X C V B, Space (play/pause, #0274), arrows, S R L J; the user's bindings are in the store (#0278). |
 | Local queue | `AudioCore/PlayQueue.swift` | `tracks`, `currentIndex`, shuffle bookkeeping, `next()`, `advanceAfterTrackEnd()`, `indexAfterCurrentEnds()`. No play-next queue. |
 | Gapless | `AudioCore/Player.swift` (~l.503), `GaplessScheduler.swift` | Schedules the next track from `queue.indexAfterCurrentEnds()`. Any queue change must flow through this. |
 | Queue persistence | `LocalPlayback/QueueSnapshot.swift`, `QueueAutosaver.swift` | Saves items, current index, repeat, shuffle. |
