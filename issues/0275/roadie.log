@@ -1,0 +1,28 @@
+Timestamp               Ty Process[PID:TID]
+2026-11-04 15:56:37.309 I  Roadie[99234:5245e27] [co.sstools.roadie:Playback] play from library: 3 item(s), replace
+2026-11-04 15:56:37.309 Df Roadie[99234:5245e27] [co.sstools.roadie:PlaylistEdit] remote queue -1 -> 0 items
+2026-11-04 15:56:37.353 Df Roadie[99234:5245e27] [co.sstools.roadie:PlaylistEdit] remote queue 0 -> 1 items
+2026-11-04 15:56:37.532 Df Roadie[99234:5245e27] [co.sstools.roadie:PlaylistEdit] remote queue 1 -> 3 items
+2026-11-04 15:56:40.675 Df Roadie[99234:5245e27] [co.sstools.roadie:Keys] keyDown 49 " " flags 0 repeat false window  firstResponder PlaylistListInputView fullKeyboardAccess false
+2026-11-04 15:56:40.675 Df Roadie[99234:5245e27] [co.sstools.roadie:Keys] hotkey playPause
+2026-11-04 15:56:40.675 Df Roadie[99234:5245e27] [co.sstools.roadie:Playback] perform hotkey playPause state playing output ID(rawValue: "this-mac")
+2026-11-04 15:56:40.690 Df Roadie[99234:5245e27] [co.sstools.roadie:PlaylistEdit] remote queue 3 -> -1 items
+2026-11-04 15:56:42.738 Df Roadie[99234:5245e27] [co.sstools.roadie:Keys] keyDown 49 " " flags 0 repeat false window  firstResponder PlaylistListInputView fullKeyboardAccess false
+2026-11-04 15:56:42.738 Df Roadie[99234:5245e27] [co.sstools.roadie:Keys] hotkey playPause
+2026-11-04 15:56:42.738 Df Roadie[99234:5245e27] [co.sstools.roadie:Playback] perform hotkey playPause state stopped output ID(rawValue: "this-mac")
+2026-11-04 15:56:43.220 Df Roadie[99234:5245e27] [co.sstools.roadie:Keys] keyDown 49 " " flags 0 repeat false window  firstResponder PlaylistListInputView fullKeyboardAccess false
+2026-11-04 15:56:43.220 Df Roadie[99234:5245e27] [co.sstools.roadie:Keys] hotkey playPause
+2026-11-04 15:56:43.221 Df Roadie[99234:5245e27] [co.sstools.roadie:Playback] perform hotkey playPause state stopped output ID(rawValue: "this-mac")
+2026-11-04 15:56:43.425 Df Roadie[99234:5245e27] [co.sstools.roadie:Keys] keyDown 49 " " flags 0 repeat false window  firstResponder PlaylistListInputView fullKeyboardAccess false
+2026-11-04 15:56:43.425 Df Roadie[99234:5245e27] [co.sstools.roadie:Keys] hotkey playPause
+2026-11-04 15:56:43.425 Df Roadie[99234:5245e27] [co.sstools.roadie:Playback] perform hotkey playPause state stopped output ID(rawValue: "this-mac")
+2026-11-04 15:56:45.642 I  Roadie[99234:5245e27] [co.sstools.roadie:Playback] play from library: 3 item(s), replace
+2026-11-04 15:56:45.642 Df Roadie[99234:5245e27] [co.sstools.roadie:PlaylistEdit] remote queue -1 -> 0 items
+2026-11-04 15:56:45.688 Df Roadie[99234:5245e27] [co.sstools.roadie:PlaylistEdit] remote queue 0 -> 3 items
+2026-11-04 15:56:48.005 Df Roadie[99234:5245e27] [co.sstools.roadie:PlaylistEdit] remote queue 3 -> -1 items
+2026-11-04 15:56:48.072 Df Roadie[99234:5245e27] [co.sstools.roadie:PlaylistEdit] remote queue -1 -> 0 items
+2026-11-04 15:56:48.157 Df Roadie[99234:5245e27] [co.sstools.roadie:PlaylistEdit] remote queue 0 -> 3 items
+2026-11-04 15:56:49.761 Df Roadie[99234:5245e27] [co.sstools.roadie:Keys] keyDown 49 " " flags 0 repeat false window  firstResponder PlaylistListInputView fullKeyboardAccess false
+2026-11-04 15:56:49.761 Df Roadie[99234:5245e27] [co.sstools.roadie:Keys] hotkey playPause
+2026-11-04 15:56:49.761 Df Roadie[99234:5245e27] [co.sstools.roadie:Playback] perform hotkey playPause state playing output ID(rawValue: "this-mac")
+2026-11-04 15:56:49.775 Df Roadie[99234:5245e27] [co.sstools.roadie:PlaylistEdit] remote queue 3 -> -1 items
