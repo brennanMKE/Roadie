@@ -231,6 +231,14 @@ Follows `docs/plex-music-library.md`:
   `NSAppleMusicUsageDescription`.
 - Children #0267 to #0273.
 
+**M21: Shortcuts in Settings** ([#0276](../issues/0276.md))
+- Winamp 2's keys stay the defaults, and the user can change any of them. Design in
+  [design/shortcuts.md](design/shortcuts.md): a Settings › Shortcuts tab like Batty's, with a row and recorder per action,
+  a per-row Reset, Reset All to Defaults, and warnings for reserved combos and conflicts. The bare keys and their menu bar
+  twins are separate rows; menu bar rows must include ⌘, so text fields keep typing. The Visualization window's keys are
+  out of scope.
+- Children #0277 to #0279.
+
 ## Verification
 - `swift test` for SkinKit and PlayerKit: the folder index, queue save and restore, Music Assistant decoding against
   recorded fixtures, and the connection-test error paths.
