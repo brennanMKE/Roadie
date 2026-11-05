@@ -86,6 +86,42 @@ final class PlayerModelOutputTests: PlayerModelTestCase {
         XCTAssertTrue(model.playsLocalQueue)
     }
 
+    /// #0275: Music Assistant pauses a Sendspin player by ending its stream (`stream/end`; the user's log in
+    /// `issues/0275/roadie.log` shows the feed leaving Music Assistant 15 ms after `play_pause`). A pause Roadie sent
+    /// keeps This Mac on Music Assistant: the playlist keeps its queue and the next play/pause goes there again.
+    func testPausedMusicAssistantStreamKeepsTheFeed() async throws {
+        let model = try makeModel(scenario: .queueLoaded)
+        let server = try XCTUnwrap(model.scriptedMusicAssistant)
+        let speaker = try await selectSpeakerWithQueue(model)
+        try await waitUntil("the speaker plays") { model.nowPlaying.output == speaker && model.nowPlaying.state == .playing }
+        await model.musicAssistant.setLocalSendspinClientID(Self.sendspinClientID)
+        model.selectOutput(OutputDevice.thisMacID)
+        try await waitUntil("transfer") { self.commands(server).contains("player_queues/transfer") }
+        let sendspin = model.sendspinController.sendspin
+        sendspin.onStreamStarted?()  // what the Sendspin session reports on `stream/start`
+        XCTAssertEqual(model.thisMacFeed, .musicAssistant)
+        try await waitUntil("This Mac plays Music Assistant's queue") {
+            model.nowPlaying.output == OutputDevice.thisMacID && model.nowPlaying.state == .playing
+                && model.playlist.remote?.output == OutputDevice.thisMacID && (model.playlist.remote?.items.count ?? 0) > 0
+        }
+        let queued = model.playlist.remote?.items.count
+
+        func playPauses() -> Int { server.receivedCommands.filter { $0.command == "players/cmd/play_pause" }.count }
+        model.perform(.playPause)
+        try await waitUntil("play_pause") { playPauses() == 1 }
+        // Music Assistant ends the stream for the pause, before its player state says paused.
+        sendspin.onStreamStopped?()
+        XCTAssertEqual(model.thisMacFeed, .musicAssistant, "a pause keeps This Mac on Music Assistant")
+        XCTAssertFalse(model.playsLocalQueue)
+        XCTAssertEqual(model.playlist.remote?.output, OutputDevice.thisMacID, "the playlist still shows Music Assistant's queue")
+        XCTAssertEqual(model.playlist.remote?.items.count, queued)
+
+        model.perform(.playPause)
+        try await waitUntil("a second play_pause to Music Assistant") { playPauses() == 2 }
+        try await waitUntil("resumed") { model.nowPlaying.state == .playing }
+        XCTAssertEqual(model.thisMacFeed, .musicAssistant)
+    }
+
     /// A speaker has no balance: the refusal is quiet (the marquee already shows the balance text).
     func testRefusedBalanceOnASpeakerIsQuiet() async throws {
         let model = try makeModel(scenario: .queueLoaded)
