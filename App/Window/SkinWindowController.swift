@@ -155,6 +155,7 @@ final class SkinWindowController: NSObject, NSWindowDelegate, TitleBarDragging {
             coordinator?.raiseGroup(around: self)
         }
         window.onHotkey = { [weak self] in self?.model.perform($0) }
+        window.shortcutMap = { [weak self] in self?.model.shortcuts.map ?? .defaults }
         if case .main = kind {
             window.onRightMouseDown = { [weak self] event in
                 guard let self else { return false }

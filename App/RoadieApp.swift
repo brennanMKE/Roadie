@@ -1,4 +1,5 @@
 import MusicAssistantKit
+import SkinKit
 import SwiftUI
 
 @main
@@ -43,8 +44,7 @@ struct RoadieApp: App {
         .commands {
             UpdateCommands(updater: appDelegate.updater)
             CommandGroup(replacing: .newItem) {
-                Button("Open…") { appDelegate.model.openFiles(replace: true) }
-                    .keyboardShortcut("o")
+                OpenFileMenuButton(model: appDelegate.model)
                 Button("Add to Playlist…") { appDelegate.model.openFiles(replace: false) }
                     .keyboardShortcut("o", modifiers: [.command, .option])
                 Button("Open Skin…") { appDelegate.model.openSkin() }
@@ -96,6 +96,16 @@ struct RoadieApp: App {
                         get: { appDelegate.model.isDoubleSize }, set: { _ in appDelegate.model.toggleDoubleSize() }))
             }
         }
+    }
+}
+
+/// File › Open…: a view of its own so its shortcut re-evaluates when the binding changes (`Commands` bodies aren't).
+private struct OpenFileMenuButton: View {
+    let model: PlayerModel
+
+    var body: some View {
+        Button("Open…") { model.openFiles(replace: true) }
+            .keyboardShortcut(KeyboardShortcut(model.shortcuts.map.binding(for: .menuOpenFile).menuShortcut))
     }
 }
 

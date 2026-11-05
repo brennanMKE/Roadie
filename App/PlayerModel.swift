@@ -210,6 +210,8 @@ final class PlayerModel {
     private(set) var isPlaylistWindowOpen = false
     /// The playlist window's selection, scroll position and size; a view of `player.queue`.
     let playlist: PlaylistModel
+    /// The user's key bindings (#0278).
+    let shortcuts: ShortcutsStore
     /// Shuffle and repeat live in the local player's queue, so they read as off for other outputs.
     var isShuffled: Bool { playsLocalQueue && player.isShuffled }
     var isRepeating: Bool { playsLocalQueue && player.repeatMode != .off }
@@ -433,6 +435,7 @@ final class PlayerModel {
         let stack = LocalPlaybackStack.standard()
         player = stack.player
         playlist = PlaylistModel(player: stack.player, defaults: defaults)
+        shortcuts = ShortcutsStore(defaults: defaults)
         visualizer = VisualizerModel(player: stack.player, colors: VisRenderer.defaultColors, defaults: defaults)
         visualization = VisualizationModel(analyzer: stack.player.analyzer, configuration: configuration)
         folderBackend = FolderBackend(

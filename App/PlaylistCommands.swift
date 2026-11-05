@@ -24,18 +24,9 @@ private struct PlaylistMenuItems: View {
                 Divider()
             case .item(let item):
                 Button(item.title) { model.perform(item.command) }
-                    .keyboardShortcut(item.shortcut.map(Self.shortcut))
+                    .keyboardShortcut(item.shortcut.map { KeyboardShortcut($0) })
                     .disabled(!item.isEnabled)
             }
         }
-    }
-
-    private static func shortcut(_ shortcut: MainMenuShortcut) -> KeyboardShortcut {
-        var modifiers: EventModifiers = []
-        if shortcut.modifiers.contains(.command) { modifiers.insert(.command) }
-        if shortcut.modifiers.contains(.option) { modifiers.insert(.option) }
-        if shortcut.modifiers.contains(.shift) { modifiers.insert(.shift) }
-        if shortcut.modifiers.contains(.control) { modifiers.insert(.control) }
-        return KeyboardShortcut(KeyEquivalent(Character(shortcut.key)), modifiers: modifiers)
     }
 }

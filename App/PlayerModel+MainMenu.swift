@@ -11,7 +11,7 @@ extension PlayerModel {
             isRepeating: isRepeating, isShuffled: isShuffled, canNavigateSkins: skinBrowser.canNavigate,
             isAlwaysOnTop: isAlwaysOnTop, isDoubleSize: isDoubleSize,
             canCheckForUpdates: updateActions?.canCheck() ?? false,
-            isVisualizationOpen: visualization.isOpen)
+            isVisualizationOpen: visualization.isOpen, shortcuts: shortcuts.map)
     }
 
     func perform(_ command: MainMenuCommand) {
