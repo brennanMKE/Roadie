@@ -6,6 +6,8 @@ All notable changes to Roadie are recorded here. The format is a strict subset o
 
 ## [Unreleased]
 
+## [0.0.6] - 2026-11-09
+
 ### Added
 
 - Settings › Shortcuts: change any of the Winamp keys and the Playback menu's shortcuts. Today's keys stay the defaults.
