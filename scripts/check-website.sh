@@ -6,7 +6,7 @@
 #     css/*.css resolves to a file under website/. A downloads/Roadie-X.Y.Z.dmg link that isn't on disk (DMGs are
 #     never committed) is allowed only with --expect-dmg X.Y.Z or when the vX.Y.Z GitHub release exists (gh).
 #   - nothing external: no external src/script/stylesheet/url() except fonts.googleapis.com and fonts.gstatic.com;
-#     plain <a href> links may go to github.com and the canonical https://roadie.sstools.co/ only.
+#     plain <a href> links may go to github.com, www.smallsharptools.com and the canonical https://roadie.sstools.co/ only.
 #   - no *.dmg tracked by git (skipped when git or the repo isn't available, e.g. in the VM).
 # Runs on the host and as the `website` step in scripts/run-tests-vm.sh. Exits 1 and lists every problem.
 # Usage: scripts/check-website.sh [--expect-dmg X.Y.Z]
@@ -35,7 +35,7 @@ from urllib.parse import urlsplit, unquote
 expect = sys.argv[1]
 root = os.path.abspath("website")
 FONT_HOSTS = {"fonts.googleapis.com", "fonts.gstatic.com"}
-LINK_HOSTS = {"github.com", "roadie.sstools.co"}
+LINK_HOSTS = {"github.com", "roadie.sstools.co", "www.smallsharptools.com"}
 problems = []
 gh_cache = {}
 skipped_release_checks = set()
