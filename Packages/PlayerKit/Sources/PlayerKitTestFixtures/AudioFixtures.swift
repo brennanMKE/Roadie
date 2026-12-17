@@ -38,6 +38,9 @@ public enum AudioFixtures {
     public static func url(_ file: File) -> URL { directory.appending(path: file.rawValue) }
     public static var all: [URL] { File.allCases.map(url) }
     public static var cover: URL { directory.appending(path: "cover.jpg") }
+    /// Raw ADTS AAC, 2.5 s of 1980 Hz (#0281): what an AAC radio station streams. Not in `File`: ADTS has no length
+    /// header or tags, so `LocalTrackLoader` (which `everyFixtureDecodesOffline` runs on every case) can't time it.
+    public static var adtsTone: URL { directory.appending(path: "07 Tone G.aac") }
 
     /// One `MANIFEST.txt` row.
     public struct ManifestEntry: Sendable {

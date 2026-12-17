@@ -6,6 +6,7 @@
 #   04 Tone D.m4a                  ALAC (afconvert), iTunes tags, 0.75 s, 1100 Hz
 #   05 Tone E.flac                 FLAC (afconvert), Vorbis comments (scripts/flac-tag.py), 0.75 s, 1320 Hz
 #   06 Tone F.wav                  16-bit PCM, untagged, 0.5 s, 1760 Hz
+#   07 Tone G.aac                  raw ADTS AAC 96 kbps (afconvert), untagged, 2.5 s, 1980 Hz (live stream tests, #0281)
 #   cover.jpg                      64 px
 #   MANIFEST.txt                   md5, nominal duration and format of each file, plus the tool versions
 # Encoders aren't deterministic (AAC, lame's header), so an existing file is kept unless --force is given; the
@@ -61,6 +62,11 @@ afconvert -f m4af -d alac "$tmp/d.wav" "$tmp/d-raw.m4a"
 tone --tag "$tmp/d-raw.m4a" "$tmp/04 Tone D.m4a" "Tone D" "$artist" "$album" 4 $year
 place "04 Tone D.m4a"
 
+# Raw ADTS AAC, as an Internet radio station streams it (#0281): no container, no tags.
+tone "$tmp/g.wav" 1980 2.5
+afconvert -f adts -d aac -b 96000 "$tmp/g.wav" "$tmp/07 Tone G.aac"
+place "07 Tone G.aac"
+
 # FLAC
 tone "$tmp/e.wav" 1320 0.75
 afconvert -f flac -d flac "$tmp/e.wav" "$tmp/05 Tone E.flac"
@@ -87,7 +93,8 @@ lame_version=$( (command -v lame >/dev/null && lame --version 2>/dev/null | head
   print -r -- "# name	md5	seconds	format"
   for spec in "01 Tone A.mp3:2.5:mp3 64 kbps 440 Hz" "02 Tone B.mp3:2.5:mp3 64 kbps 660 Hz" \
               "03 Tone C.m4a:2.0:aac 96 kbps 880 Hz" "04 Tone D.m4a:0.75:alac 1100 Hz" \
-              "05 Tone E.flac:0.75:flac 1320 Hz" "06 Tone F.wav:0.5:pcm 16-bit 1760 Hz" "cover.jpg:0:jpeg 64 px"; do
+              "05 Tone E.flac:0.75:flac 1320 Hz" "06 Tone F.wav:0.5:pcm 16-bit 1760 Hz" \
+              "07 Tone G.aac:2.5:aac adts 96 kbps 1980 Hz" "cover.jpg:0:jpeg 64 px"; do
     IFS=: read -r name seconds format <<< "$spec"
     [[ -e "$out/$name" ]] || continue
     print -r -- "$name	$(md5 -q "$out/$name")	$seconds	$format"

@@ -35,6 +35,7 @@ final class PlaylistFilesTests: PlayerModelTestCase {
         model.player.queue.tracks.map { track in
             switch track.source {
             case .file(let url): url.lastPathComponent
+            case .stream(let url): url.absoluteString
             }
         }
     }

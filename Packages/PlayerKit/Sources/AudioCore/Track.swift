@@ -3,8 +3,18 @@ import Foundation
 
 public struct Track: Identifiable, Hashable, Sendable {
     public enum Source: Hashable, Sendable {
-        /// A local file. A future stream source adds a case here; QueueStore drops kinds it does not know.
+        /// A local file. QueueStore drops kinds it does not know.
         case file(URL)
+        /// An Internet radio stream: endless, forward-only, played by `Player+Live` (#0281).
+        case stream(URL)
+
+        /// The stream's URL; nil for a file.
+        public var streamURL: URL? {
+            if case .stream(let url) = self { return url }
+            return nil
+        }
+
+        public var isStream: Bool { streamURL != nil }
     }
 
     /// Per queue entry, so the same file can be queued twice.

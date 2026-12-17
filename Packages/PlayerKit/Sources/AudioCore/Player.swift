@@ -36,6 +36,8 @@ public final class Player: NowPlayingCommandTarget {
     public internal(set) var isBuffering = false
     /// How far into a progressive track the downloaded bytes reach (seconds); nil for a complete file.
     public internal(set) var bufferedTime: TimeInterval?
+    /// The current live stream's station details and ICY title (#0281); nil for a file or when stopped.
+    public internal(set) var liveMetadata: LiveMetadata?
 
     /// 0...1. Clamped on assignment; backed by an ignored stored value so the
     /// setter never re-enters itself (a `didSet` that reassigns recurses under `@Observable`).
@@ -140,6 +142,12 @@ public final class Player: NowPlayingCommandTarget {
     /// Test hooks: how the progressive reader waits and fetches, and the size of the buffers it schedules.
     @ObservationIgnored var progressivePolicy = ProgressiveReadPolicy()
     @ObservationIgnored var progressiveBufferFrames: AVAudioFrameCount?
+    /// Opens Internet radio connections (#0281); tests inject a scripted one.
+    @ObservationIgnored let liveSources: any LiveSourceOpening
+    /// The current track when it is a live stream.
+    @ObservationIgnored var live: LiveSession?
+    /// Test hook: preroll, buffer sizes, drift and reconnect numbers for live streams.
+    @ObservationIgnored var liveTuning = LiveTuning()
     /// The server-timed PCM stream holding the node (#0106), or nil in file playback.
     var stream: StreamSession?
     /// Maps render times to local µs for the stream; tests in offline rendering swap in a sample clock.
@@ -150,7 +158,7 @@ public final class Player: NowPlayingCommandTarget {
     @ObservationIgnored var loadTask: Task<Void, Never>?
     /// What the in-flight (or last) load should do when the file opens: play, or park paused.
     /// Play, pause and toggle flip it while `state == .loading`.
-    @ObservationIgnored private(set) var autoplayAfterLoad = true
+    @ObservationIgnored var autoplayAfterLoad = true
     @ObservationIgnored var timeTask: Task<Void, Never>?
     @ObservationIgnored private var configTask: Task<Void, Never>?
     @ObservationIgnored private var outputTask: Task<Void, Never>?
@@ -160,10 +168,12 @@ public final class Player: NowPlayingCommandTarget {
     /// Construction does not touch the audio engine.
     public init(
         resolver: any TrackResolver = FileTrackResolver(),
-        outputDevices: any OutputDeviceProvider = SystemOutputDeviceProvider()
+        outputDevices: any OutputDeviceProvider = SystemOutputDeviceProvider(),
+        liveSources: any LiveSourceOpening = HTTPLiveSourceOpener()
     ) {
         self.resolver = resolver
         self.outputDevices = outputDevices
+        self.liveSources = liveSources
     }
 
     deinit {
@@ -298,6 +308,10 @@ public final class Player: NowPlayingCommandTarget {
             // The load is already in flight; just make sure it plays when it lands.
             autoplayAfterLoad = true
         case .paused:
+            if live == nil, queue.current?.source.isStream == true {
+                rejoinLive()   // pause let the connection go
+                return
+            }
             do {
                 let graph = try startedGraph()
                 if !isBuffering { graph.playerNode.play() }   // a stalled node waits for the resume
@@ -327,6 +341,10 @@ public final class Player: NowPlayingCommandTarget {
         if preemptStreamIfNeeded() { return }
         switch state {
         case .playing:
+            if live != nil {
+                pauseLive()
+                return
+            }
             updateCurrentTime()
             _graph?.playerNode.pause()
             timeTask?.cancel()
@@ -358,6 +376,8 @@ public final class Player: NowPlayingCommandTarget {
         _graph?.playerNode.stop()
         file = nil
         closeProgressive()
+        closeLive()
+        liveMetadata = nil
         currentFormat = nil
         currentTime = 0
         state = .stopped
@@ -385,6 +405,8 @@ public final class Player: NowPlayingCommandTarget {
 
     public func seek(to seconds: TimeInterval) {
         preemptStreamIfNeeded()
+        // A live stream has no timeline to move on (#0281).
+        if live != nil || queue.current?.source.isStream == true { return }
         if let progressive {
             seekProgressive(progressive, to: seconds)
             return
@@ -425,6 +447,8 @@ public final class Player: NowPlayingCommandTarget {
         _graph?.playerNode.stop()
         file = nil   // seek / reschedule / device change must not act on the previous track's file
         closeProgressive()
+        closeLive()
+        liveMetadata = nil
         currentFormat = nil
         currentTime = 0
         autoplayAfterLoad = autoplay
@@ -433,6 +457,10 @@ public final class Player: NowPlayingCommandTarget {
         let resolver = self.resolver
         loadTask = Task {
             do {
+                if case .stream(let url) = track.source {
+                    try await openLive(url, track: track, generation: generation)
+                    return
+                }
                 let resolved = try await resolver.resolve(track)
                 guard !Task.isCancelled, scheduler.generation == generation else {
                     if case .progressive(let source) = resolved { source.close() }
@@ -517,7 +545,7 @@ public final class Player: NowPlayingCommandTarget {
     /// Queue the track that follows the current one behind it so the node never goes silent.
     func scheduleNextIfNeeded() {
         preloadTask?.cancel()
-        guard state == .playing || state == .paused, scheduler.items.count == 1,
+        guard live == nil, state == .playing || state == .paused, scheduler.items.count == 1,
               progressive?.hasScheduledLastBuffer ?? true,
               let index = queue.indexAfterCurrentEnds() else { return }
         let track = queue.tracks[index]
@@ -604,6 +632,10 @@ public final class Player: NowPlayingCommandTarget {
             updateStreamTime()
             return
         }
+        if let live {
+            updateLiveTime(live)
+            return
+        }
         guard file != nil || progressive != nil, let node = _graph?.playerNode,
               let renderTime = node.lastRenderTime,
               // Invalid before the first render (offline mode, or just after a restart); passing it
@@ -631,7 +663,7 @@ public final class Player: NowPlayingCommandTarget {
     // MARK: Graph
 
     /// The player node's own sample timeline now, or nil before the first render.
-    private func nodeSampleTime() -> Int64? {
+    func nodeSampleTime() -> Int64? {
         guard let node = _graph?.playerNode, let renderTime = node.lastRenderTime,
               renderTime.isSampleTimeValid || renderTime.isHostTimeValid,
               let playerTime = node.playerTime(forNodeTime: renderTime) else { return nil }
@@ -721,6 +753,12 @@ public final class Player: NowPlayingCommandTarget {
             }
             return
         }
+        if live != nil {
+            // Rejoin live at the new rate; the converter targets the new format (#0281).
+            let autoplay = state == .loading ? autoplayAfterLoad : state == .playing
+            rejoinLive(autoplay: autoplay)
+            return
+        }
         // Stopped, or loading a complete file: nothing is scheduled; the next start() (play / begin) binds
         // and connects. A progressive track waiting for its preroll is the exception: its feeder is already
         // scheduling, and its first buffer would start a node whose engine has stopped.
@@ -794,6 +832,8 @@ public enum PlayerEvent: Sendable {
     case streamEnded
     /// Local transport ended the stream; the bridge should tell the server to stop sending.
     case streamPreempted
+    /// A live stream's station metadata or ICY title changed (#0281).
+    case liveMetadataChanged(LiveMetadata)
 }
 
 /// One track that could not be resolved or opened, or an engine failure. `skipped` says the player moved on

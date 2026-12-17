@@ -79,6 +79,14 @@ public struct QueueStore: Sendable {
             let source: Track.Source
             switch storedSource {
             case .file(let path): source = .file(URL(fileURLWithPath: path))
+            case .url(let text):
+                // An Internet radio stream (#0281): http(s) only, anything else is dropped like an unknown kind.
+                guard let url = URL(string: text), let scheme = url.scheme?.lowercased(),
+                      scheme == "http" || scheme == "https" else {
+                    dropped += 1
+                    continue
+                }
+                source = .stream(url)
             }
             let track = Track(
                 id: id, title: item.title, artist: item.artist, album: item.album, duration: item.duration,
@@ -115,6 +123,7 @@ public struct QueueStore: Sendable {
                 let source: StoredSource
                 switch track.source {
                 case .file(let url): source = .file(path: url.path)
+                case .stream(let url): source = .url(url.absoluteString)
                 }
                 return StoredItem(
                     id: track.id, title: track.title, artist: track.artist, album: track.album,
@@ -198,14 +207,18 @@ private struct StoredItem: Codable {
 
 private enum StoredSource: Codable {
     case file(path: String)
+    /// An Internet radio stream (#0281): `{"kind": "url", "url": "<absoluteString>"}`.
+    case url(String)
 
-    enum CodingKeys: String, CodingKey { case kind, path }
+    enum CodingKeys: String, CodingKey { case kind, path, url }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         switch try c.decode(String.self, forKey: .kind) {
         case "file":
             self = .file(path: try c.decode(String.self, forKey: .path))
+        case "url":
+            self = .url(try c.decode(String.self, forKey: .url))
         default:
             throw DecodingError.dataCorruptedError(forKey: .kind, in: c, debugDescription: "unknown source kind")
         }
@@ -217,6 +230,9 @@ private enum StoredSource: Codable {
         case .file(let path):
             try c.encode("file", forKey: .kind)
             try c.encode(path, forKey: .path)
+        case .url(let url):
+            try c.encode("url", forKey: .kind)
+            try c.encode(url, forKey: .url)
         }
     }
 }

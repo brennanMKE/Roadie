@@ -107,6 +107,7 @@ final class PlaylistOverlaysTests: PlayerModelTestCase {
         let names = model.player.queue.tracks.map { track in
             switch track.source {
             case .file(let url): url.lastPathComponent
+            case .stream(let url): url.absoluteString
             }
         }
         XCTAssertEqual(names, ["Tone A.mp3", "04 Tone D.m4a", "06 Tone F.wav", "Tone B.mp3", "Tone C.mp3"])

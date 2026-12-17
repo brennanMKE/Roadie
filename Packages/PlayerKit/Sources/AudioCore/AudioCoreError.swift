@@ -5,6 +5,8 @@ public enum AudioCoreError: Error, LocalizedError {
     case unresolvableSource(Track.Source)
     case outputDevice(underlying: any Error)
     case unsupportedStreamFormat
+    /// A resolver was asked for a file behind an Internet radio stream (#0281).
+    case notAFile(URL)
 
     public var errorDescription: String? {
         switch self {
@@ -16,6 +18,8 @@ public enum AudioCoreError: Error, LocalizedError {
             "Could not switch the audio output device: \(underlying.localizedDescription)"
         case .unsupportedStreamFormat:
             "The stream's audio format is not supported."
+        case .notAFile:
+            "This is an Internet radio stream, not a file."
         }
     }
 }
@@ -31,7 +35,7 @@ extension AudioCoreError: SourceScopedError {
     public var affectsWholeSource: Bool {
         switch self {
         case .engineStart, .outputDevice, .unsupportedStreamFormat: true
-        case .unresolvableSource: false
+        case .unresolvableSource, .notAFile: false
         }
     }
 }

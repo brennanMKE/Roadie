@@ -26,6 +26,7 @@ public struct FileTrackResolver: TrackResolver {
     public func localURL(for track: Track) async throws -> URL {
         switch track.source {
         case .file(let url): url
+        case .stream(let url): throw AudioCoreError.notAFile(url)
         }
     }
 }

@@ -273,4 +273,63 @@ private func sampleSnapshot() -> QueueSnapshot {
         #expect(player.queue.tracks.count == 2)
         #expect(failures.map(\.skipped) == [true, false])
     }
+
+    // MARK: Internet radio streams (#0281)
+
+    @Test func streamItemRoundTripsAsKindURL() throws {
+        let (dir, file) = tempFile()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let stream = LocalQueueItem(
+            track: Track(title: "Groove Salad", artist: "", duration: 0,
+                         source: .stream(URL(string: "https://ice6.somafm.com/groovesalad-128-mp3")!)),
+            id: nil)
+        var snapshot = sampleSnapshot()
+        snapshot.items.insert(stream, at: 1)
+        snapshot.currentIndex = 1
+        let store = QueueStore(fileURL: file)
+        try store.save(snapshot)
+        let loaded = try #require(store.loadQueue())
+        #expect(loaded.droppedItems == 0)
+        #expect(loaded.snapshot == snapshot)
+        #expect(loaded.snapshot.items[1].track.source == .stream(URL(string: "https://ice6.somafm.com/groovesalad-128-mp3")!))
+        let root = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+        let items = try #require(root["items"] as? [[String: Any]])
+        let source = try #require(items[1]["source"] as? [String: Any])
+        #expect(source["kind"] as? String == "url")
+        #expect(source["url"] as? String == "https://ice6.somafm.com/groovesalad-128-mp3")
+        #expect(Set(source.keys) == ["kind", "url"])
+    }
+
+    @Test func fileOnlyQueueFromBeforeStreamsStillLoads() throws {
+        let (dir, file) = tempFile()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let json = """
+            {"currentIndex":0,"items":[{"artist":"","duration":3,"id":"6B0C2D2E-4C7A-4E5C-9C51-0F6F7C1D0A11",\
+            "source":{"kind":"file","path":"/Volumes/Music/a.mp3"},"title":"A"}],"repeat":"off","shuffle":false,\
+            "upNext":[],"version":1}
+            """
+        try Data(json.utf8).write(to: file)
+        let loaded = try #require(QueueStore(fileURL: file).loadQueue())
+        #expect(loaded.droppedItems == 0)
+        #expect(loaded.snapshot.items.map(\.track.source) == [.file(URL(fileURLWithPath: "/Volumes/Music/a.mp3"))])
+        #expect(loaded.snapshot.currentIndex == 0)
+    }
+
+    @Test func streamItemWithANonHTTPURLIsDropped() throws {
+        let (dir, file) = tempFile()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let json = """
+            {"currentIndex":1,"items":[{"artist":"","duration":0,"source":{"kind":"url","url":"ftp://x.test/a.mp3"},\
+            "title":"FTP"},{"artist":"","duration":0,"source":{"kind":"url","url":"http://radio.test/live"},\
+            "title":"Live"}],"repeat":"off","shuffle":false,"upNext":[],"version":1}
+            """
+        try Data(json.utf8).write(to: file)
+        let loaded = try #require(QueueStore(fileURL: file).loadQueue())
+        #expect(loaded.droppedItems == 1)
+        #expect(loaded.snapshot.items.map(\.track.title) == ["Live"])
+        #expect(loaded.snapshot.items[0].track.source == .stream(URL(string: "http://radio.test/live")!))
+        #expect(loaded.snapshot.currentIndex == 0)
+    }
 }
