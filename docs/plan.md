@@ -239,6 +239,15 @@ Follows `docs/plex-music-library.md`:
   out of scope.
 - Children #0277 to #0279.
 
+**M22: Internet radio** ([#0280](../issues/0280.md))
+- Roadie plays Internet radio stations and the visualizers run on them. Design in
+  [design/internet-radio.md](design/internet-radio.md): a live stream path in AudioCore on the existing player node
+  (HTTP with ICY titles, PLS/M3U resolution, `AudioFileStream` decoding of MP3 and AAC, a jitter buffer, reconnect), so
+  `AnalyzerTap`, the EQ and MilkDrop see it; Playlist › Add URL… on the local queue; a station list in Application
+  Support seeded with 22 stations from RangerRadio; a Radio Stations window (⌥⌘R) to play, add, edit, delete, reorder
+  and restore them. This Mac only; plain-HTTP stations allowed. HLS, Ogg, recording and time-shift are out of scope.
+- Children #0281 to #0285.
+
 ## Verification
 - `swift test` for SkinKit and PlayerKit: the folder index, queue save and restore, Music Assistant decoding against
   recorded fixtures, and the connection-test error paths.
