@@ -116,7 +116,7 @@ remote "test -d $DOCROOT" || fail "$DOCROOT does not exist on $HOST; run with --
 
 # --- 3. Upload the site -------------------------------------------------------
 note "Uploading website/ to $HOST:$DOCROOT"
-rsync_flags=(-rlptvz --chmod=D755,F644 --delete --exclude .DS_Store --exclude .gitkeep --exclude 'downloads/' --exclude README.md)
+rsync_flags=(-rlptvz --delete --exclude .DS_Store --exclude .gitkeep --exclude 'downloads/' --exclude README.md)
 (( DRY )) && rsync_flags+=(--dry-run)
 rsync "${rsync_flags[@]}" -e "ssh ${SSH_OPTS[*]}" website/ "$HOST:$DOCROOT/"
 remote "mkdir -p $DOCROOT/downloads"
@@ -147,10 +147,16 @@ while read -r url length version; do
   ( cd "$tmp" && shasum -a 256 -c "$name.sha256" ) || fail "$name does not match its .sha256"
   [[ $(stat -f %z "$tmp/$name") == $length ]] || fail "$name is not the $length bytes the appcast says"
   if (( DRY )); then note "(dry run) would upload $name"; continue; fi
-  rsync -tv --chmod=F644 -e "ssh ${SSH_OPTS[*]}" "$tmp/$name" "$tmp/$name.sha256" "$HOST:$DOCROOT/downloads/"
+  rsync -tv -e "ssh ${SSH_OPTS[*]}" "$tmp/$name" "$tmp/$name.sha256" "$HOST:$DOCROOT/downloads/"
 done <<< "$enclosures"
 
 (( DRY )) && { note "Dry run done; nothing changed on $HOST"; exit 0; }
+
+# rsync keeps local modes (website/ files and the mktemp DMGs can be 0600, which Apache serves as 403), and the
+# Mac's openrsync has no --chmod, so set world-readable modes on the host after the upload.
+note "Setting modes on $HOST:$DOCROOT (folders 755, files 644)"
+remote "find '$DOCROOT' -type d ! -perm 755 -exec chmod 755 {} + && find '$DOCROOT' -type f ! -perm 644 -exec chmod 644 {} +" \
+  || fail "could not set modes under $DOCROOT"
 
 # --- 5. Verify over HTTPS -----------------------------------------------------
 note "Verifying https://$SITE/"
