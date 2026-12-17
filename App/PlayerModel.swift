@@ -398,6 +398,7 @@ final class PlayerModel {
 
     enum SystemRequest: Equatable {
         case openFiles(replace: Bool), openFolder, openSkin, openPlaylistFile, about, quit, jumpToFile, library, settings
+        case radioStations
         case savePlaylistFile, loadEQF, saveEQF
 
         /// The open and save panels: in a UI test (#0202) they are recorded in the probe instead of shown.
@@ -410,7 +411,7 @@ final class PlayerModel {
             case .savePlaylistFile: "savePlaylistFile"
             case .loadEQF: "loadEQF"
             case .saveEQF: "saveEQF"
-            case .about, .quit, .jumpToFile, .library, .settings: nil
+            case .about, .quit, .jumpToFile, .library, .settings, .radioStations: nil
             }
         }
     }

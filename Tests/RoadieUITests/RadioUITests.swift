@@ -90,4 +90,156 @@ final class RadioUITests: RoadieUITestCase {
         let after = shownSeconds ?? 0
         XCTAssertLessThanOrEqual(after, before + passed + 1, "the time jumped from \(before) to \(after)")
     }
+
+    // MARK: The Radio Stations window (#0284)
+
+    var radioWindow: XCUIElement { roadie.app.windows["radio"] }
+
+    /// Launches with the fixture station and the starter list (no `radio-stations.json`), then opens the window (⌥⌘R).
+    func launchStations(file: StaticString = #filePath, line: UInt = #line) {
+        launch(windows: [.main, .playlist], extra: radioArguments + ["-RoadieRadioStations", "starter"])
+        XCTAssertTrue(roadie.main.play.waitForExistence(timeout: 10), "main.play never appeared", file: file, line: line)
+        if !(roadie.probe?.queue.isEmpty ?? true) { clickMenuBar("Playlist", "Clear Playlist", file: file, line: line) }
+        openStations(file: file, line: line)
+    }
+
+    func openStations(file: StaticString = #filePath, line: UInt = #line) {
+        roadie.app.typeKey("r", modifierFlags: [.command, .option])
+        XCTAssertTrue(
+            element(AXID.Radio.list).waitForExistence(timeout: 5), "⌥⌘R didn't open Radio Stations", file: file,
+            line: line)
+    }
+
+    /// The row's name text (the identifier is on the name).
+    func stationRow(_ name: String) -> XCUIElement {
+        roadie.app.staticTexts.matching(identifier: AXID.Radio.row(name)).firstMatch
+    }
+
+    func select(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
+        let row = stationRow(name)
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "no row \(name)", file: file, line: line)
+        row.click()
+    }
+
+    var stationNames: [String] { roadie.probe?.radioStations ?? [] }
+
+    func testStationsWindowPlaysAStation() {
+        launchStations()
+        XCTAssertTrue(radioWindow.exists || roadie.app.windows["Radio Stations"].exists, "no Radio Stations window")
+        let groove = stationRow("Groove Salad")
+        XCTAssertTrue(groove.waitForExistence(timeout: 5), "no Groove Salad row")
+        groove.doubleClick()
+        roadie.waitForPlaying()
+        XCTAssertTrue(
+            roadie.wait { self.roadie.probe?.queue.map(\.title) == ["Groove Salad"] }, "probe: \(roadie.probeJSON)")
+        XCTAssertTrue(
+            roadie.waitForValue(element(AXID.Main.marquee)) { $0.contains("1. Groove Salad - Roadie Test - Song") },
+            "marquee: \(roadie.value(of: element(AXID.Main.marquee)))")
+        XCTAssertTrue(element(AXID.Radio.playing).waitForExistence(timeout: 5), "no speaker on the playing row")
+
+        select("Drone Zone")
+        roadie.app.typeKey(XCUIKeyboardKey.return.rawValue, modifierFlags: [])
+        XCTAssertTrue(
+            roadie.wait { self.roadie.probe?.queue.map(\.title) == ["Drone Zone"] }, "Return: \(roadie.probeJSON)")
+
+        let fluid = stationRow("Fluid")
+        XCTAssertTrue(fluid.waitForExistence(timeout: 5), "no Fluid row")
+        fluid.rightClick()
+        let add = roadie.app.menuItems["Add to Playlist"]
+        XCTAssertTrue(add.waitForExistence(timeout: 5), "no Add to Playlist in the context menu")
+        add.click()
+        XCTAssertTrue(
+            roadie.wait { self.roadie.probe?.queue.map(\.title) == ["Drone Zone", "Fluid"] },
+            "Add to Playlist: \(roadie.probeJSON)")
+    }
+
+    func testAddEditDeleteStation() {
+        launchStations()
+        let app = roadie.app
+        app.typeKey("n", modifierFlags: .command)
+        let url = element(AXID.Radio.Sheet.url)
+        XCTAssertTrue(url.waitForExistence(timeout: 5), "⌘N didn't open the station sheet")
+        let save = element(AXID.Radio.Sheet.save)
+        XCTAssertFalse(save.isEnabled, "Add enabled with no URL")
+        url.click()
+        url.typeText("https://radio.example.com/live")
+        XCTAssertTrue(roadie.wait { save.isEnabled }, "Add not enabled with a URL")
+        save.click()
+        XCTAssertTrue(stationRow("radio.example.com").waitForExistence(timeout: 5), "no added row")
+        XCTAssertTrue(roadie.wait { self.stationNames.last == "radio.example.com" }, "probe: \(roadie.probeJSON)")
+
+        app.typeKey("n", modifierFlags: .command)
+        XCTAssertTrue(url.waitForExistence(timeout: 5), "⌘N didn't open the sheet again")
+        url.click()
+        url.typeText("https://ice6.somafm.com/groovesalad-128-mp3")
+        let error = element(AXID.Radio.Sheet.error)
+        XCTAssertTrue(
+            roadie.waitForValue(error) { $0.contains("Already in the list as Groove Salad.") } || error.label
+                == "Already in the list as Groove Salad.",
+            "error: \(error.label) / \(roadie.value(of: error))")
+        XCTAssertFalse(save.isEnabled, "Add enabled on a duplicate URL")
+        app.typeKey(XCUIKeyboardKey.escape.rawValue, modifierFlags: [])
+        XCTAssertTrue(roadie.wait { !url.exists }, "Cancel didn't close the sheet")
+
+        select("radio.example.com")
+        app.typeKey("i", modifierFlags: .command)
+        let name = element(AXID.Radio.Sheet.name)
+        XCTAssertTrue(name.waitForExistence(timeout: 5), "⌘I didn't open the sheet")
+        name.click()
+        name.typeKey("a", modifierFlags: .command)
+        name.typeText("Example FM")
+        save.click()
+        XCTAssertTrue(stationRow("Example FM").waitForExistence(timeout: 5), "no renamed row")
+        XCTAssertTrue(roadie.wait { self.stationNames.last == "Example FM" }, "probe: \(roadie.probeJSON)")
+
+        select("Example FM")
+        app.typeKey(XCUIKeyboardKey.delete.rawValue, modifierFlags: [])
+        XCTAssertTrue(roadie.wait { self.stationNames.count == 22 }, "⌫ didn't delete: \(roadie.probeJSON)")
+        XCTAssertFalse(stationNames.contains("Example FM"))
+    }
+
+    func testReorderStationsPersists() {
+        launchStations()
+        let source = stationRow("DEF CON Radio")
+        let target = stationRow("Groove Salad")
+        XCTAssertTrue(source.waitForExistence(timeout: 5), "no DEF CON Radio row")
+        XCTAssertTrue(target.waitForExistence(timeout: 5), "no Groove Salad row")
+        let start = source.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let end = target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
+        start.press(forDuration: 1.0, thenDragTo: end)
+        XCTAssertTrue(
+            roadie.wait { Array(self.stationNames.prefix(2)) == ["DEF CON Radio", "Groove Salad"] },
+            "drag didn't reorder: \(roadie.probeJSON)")
+        roadie.terminate()
+        launch(windows: [.main, .playlist], keepingDefaults: true, extra: radioArguments)
+        XCTAssertTrue(roadie.main.play.waitForExistence(timeout: 10))
+        XCTAssertTrue(
+            roadie.wait { Array(self.stationNames.prefix(2)) == ["DEF CON Radio", "Groove Salad"] },
+            "after relaunch: \(roadie.probeJSON)")
+    }
+
+    func testRestoreStarterStations() {
+        launchStations()
+        select("Groove Salad")
+        for _ in 0..<3 {
+            let count = stationNames.count
+            roadie.app.typeKey(XCUIKeyboardKey.delete.rawValue, modifierFlags: [])
+            XCTAssertTrue(roadie.wait { self.stationNames.count == count - 1 }, "⌫ didn't delete: \(roadie.probeJSON)")
+        }
+        XCTAssertEqual(stationNames.count, 19)
+        XCTAssertFalse(stationNames.contains("Groove Salad"))
+        let more = element(AXID.Radio.more)
+        XCTAssertTrue(more.waitForExistence(timeout: 5), "no More menu")
+        more.click()
+        let restore = roadie.app.menuItems["Restore Starter Stations"]
+        XCTAssertTrue(restore.waitForExistence(timeout: 5), "no Restore Starter Stations")
+        restore.click()
+        let status = element(AXID.Radio.status)
+        XCTAssertTrue(status.waitForExistence(timeout: 5), "no status line")
+        XCTAssertTrue(
+            roadie.waitForValue(status) { $0.contains("Added 3 stations.") } || status.label == "Added 3 stations.",
+            "status: \(status.label)")
+        XCTAssertEqual(stationNames.count, 22)
+        XCTAssertEqual(Array(stationNames.suffix(3)), ["Groove Salad", "DEF CON Radio", "Drone Zone"])
+    }
 }

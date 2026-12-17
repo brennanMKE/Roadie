@@ -23,6 +23,16 @@ final class MainMenuBuilderTests: PlayerModelTestCase {
         XCTAssertEqual(received, [.jumpToFile])
     }
 
+    /// Radio Stations… dispatches `.showRadioStations` (#0284).
+    func testRadioStationsItemDispatches() throws {
+        var received: [MainMenuCommand] = []
+        let menu = MainMenuBuilder.menu(MainMenu.entries(MainMenuState()), perform: { received.append($0) })
+        let item = try XCTUnwrap(findItem(titled: "Radio Stations\u{2026}", in: menu))
+        let action = try XCTUnwrap(item.action)
+        NSApp.sendAction(action, to: item.target, from: item)
+        XCTAssertEqual(received, [.showRadioStations])
+    }
+
     /// Visualization ▸ Start/Stop Visualization calls `perform(.toggleVisualization)`, which flips the window (#0235).
     func testVisualizationSubmenuDispatchesToggle() throws {
         let model = try makeModel()

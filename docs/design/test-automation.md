@@ -214,6 +214,7 @@ Everything a user can do, and the test that proves it. **UI** names a class in `
 | Playback › Favorite Current Track ⌃⌘L | UI `MusicAssistantUITests.testFavorites` (⌃⌘L sends `players/add_currently_playing_to_favorites` on a speaker; #0206); Unit `BackendFavoritesTests`, `RoadieTests.LibraryPlaylistActionsTests.testFavoriteCurrentTrackNotices` (#0215) |
 | Playlist › Add File… / Add Folder… / Add URL…, Remove Selected, Crop, Clear Playlist, Select All / None / Invert, Sort by Title / File Name / Path ⌥⌘1–3, Reverse List, Randomize List, File Info…, Generate HTML Playlist, Load Playlist… ⌥⌘L, Save Playlist… ⌥⌘S; enabled as the shown queue allows (#0226); Add URL… on the local queue opens the stream sheet (#0282) | UI `PlaylistUITests.testPlaylistMenuBarHasEveryCommand`, `.testPlaylistMenuBarEditsTheQueue`, `.testPlaylistMenuBarLoadsAndSaves`, `RadioUITests.testAddURLPlaysAStreamWithTheVisualizer`; Unit SkinKit `PlaylistMenuTests`, `RoadieTests.PlaylistCommandTests`, `.PlaylistMenuBuilderTests`, `.PlaylistCommandTests.testAddURLOnTheLocalQueueOpensTheSheet` |
 | Window › Library, Player ⌘1, Windowshade ⌃⌘W, Equalizer ⌘2, EQ Windowshade ⌃⌘E, Playlist Windowshade ⌃⌘P, Playlist Editor ⌘3, Always on Top, Double Size | UI `MenuBarUITests.windowMenu`; Visualization ⇧⌘K and Visualization Settings… ⌥⌘K exist there, driven by `VisualizationUITests` (§5.12) |
+| Window › Radio Stations ⌥⌘R (opens the Radio Stations window, #0284) | UI `MenuBarUITests.testRadioStationsOpensFromBothMenus`, `.testMenuBarHasEveryItem`; Unit SkinKit `MainMenuTests.shortcutsMatchMenuBar`, `ShortcutMapTests.fixedMenuBindingWarns`, `RoadieTests.MenuShortcutConversionTests.testFixedMenuBarCoversTheRealMenuBar` |
 | Help › Welcome to Roadie…, Playlists and the Queue… (opens the help URL) | UI `FirstLaunchUITests.helpMenu` (URL recorded by `-RoadieExternalOpens record`) |
 
 ### 5.2 Skinned pop-up menu (main window)
@@ -224,6 +225,7 @@ Everything a user can do, and the test that proves it. **UI** names a class in `
 | About Roadie, Check for Updates… (enabled state) | UI `MainWindowUITests.popUpMenuItems`; Unit `RoadieTests.MainMenuBuilderTests` |
 | Play File…, Add to Playlist… | Unit `MainMenuBuilderTests` (dispatch to `openFiles(replace:)`) |
 | Equalizer / Playlist Editor with check marks (Media Library: present only, `popUpMenuOpens`) | UI `MainWindowUITests.popUpTogglesWindows` |
+| Radio Stations… ⌥⌘R (#0284) | UI `MenuBarUITests.testRadioStationsOpensFromBothMenus`; Unit SkinKit `MainMenuTests.topLevelOrder`, `RoadieTests.MainMenuBuilderTests.testRadioStationsItemDispatches` |
 | Skins ▸ Open Skin…, Next, Previous, Random (enabled with an index) | UI `SkinsUITests.popUpSkinsSubmenu` |
 | Options ▸ Time Elapsed / Remaining, Always On Top, Double Size, Windowshade ×3, Repeat, Shuffle | UI `MainWindowUITests.optionsSubmenu`; Unit `MainMenuTests` (SkinKit) |
 | Playback ▸ transport, Jump to File… | UI `MainWindowUITests.playbackSubmenu` |
@@ -415,6 +417,11 @@ Design: [internet-radio.md](internet-radio.md) §5–§6; rows added by #0283–
 | Feature | Test |
 |---|---|
 | Station list kept in `radio-stations.json`: 22 starter stations on first launch, written on the first change, empty stays empty, bad stations dropped, unreadable file kept as `.bad`, `-RoadieRadioStations` seeds a fixture (#0283) | Unit `RadioStationListTests`, `RadioStationStoreTests`, `RoadieTests.RadioStationsModelTests`, `PlayerModelConfigurationTests.testRadioStationsArgumentSeedsTheDataDirectory`; UI with #0284 |
+| Opens from Window › Radio Stations ⌥⌘R and the skinned menu's Radio Stations…; off the skinned column in UI tests (#0284) | UI `MenuBarUITests.testRadioStationsOpensFromBothMenus` |
+| Double-click, Return or Play plays a station on This Mac, replacing the queue (the first selected); Add to Playlist appends all selected; the playing row shows a speaker; refused while a speaker is selected (#0284) | UI `RadioUITests.testStationsWindowPlaysAStation`; Unit `RoadieTests.RadioStationsModelTests.testPlayStationReplacesTheQueue`, `.testPlayStationIsRefusedWhileASpeakerIsSelected`, `.testPlayUsesTheFirstSelectedInListOrder`, `.testAddStationsToPlaylistAppendsInListOrder`, `.testPlayingStationFollowsTheCurrentTrack` |
+| Add (+, ⌘N), Edit… (⌘I), Delete (−, ⌫, no confirmation; the selection moves to the next row); URL required, name defaults to the host, a duplicate URL names the listed station (#0284) | UI `RadioUITests.testAddEditDeleteStation`; Unit `RoadieTests.RadioStationFormTests`, `.RadioStationsWindowLogicTests` |
+| Drag to reorder; the order persists across launches (#0284) | UI `RadioUITests.testReorderStationsPersists`; Unit `RadioStationStoreTests` |
+| ⋯ › Restore Starter Stations re-adds missing starters at the end and says how many (#0284) | UI `RadioUITests.testRestoreStarterStations`; Unit `RadioStationListTests`, `RoadieTests.RadioStationsWindowLogicTests.testRestoreMessage` |
 
 ## 6. Runner and logging
 

@@ -13,7 +13,7 @@ final class MenuBarUITests: RoadieUITestCase {
             "Load Playlist from Library\u{2026}", "Favorite Current Track",
         ],
         "Window": [
-            "Library", "Player", "Windowshade", "Equalizer", "EQ Windowshade", "Playlist Windowshade", "Playlist Editor",
+            "Library", "Radio Stations", "Player", "Windowshade", "Equalizer", "EQ Windowshade", "Playlist Windowshade", "Playlist Editor",
             "Visualization", "Visualization Settings\u{2026}", "Always on Top", "Double Size",
         ],
         "Help": ["Welcome to Roadie…", "Playlists and the Queue…"],
@@ -117,6 +117,38 @@ final class MenuBarUITests: RoadieUITestCase {
         clickMenuBar("Window", "Double Size")
         XCTAssertTrue(roadie.wait { self.roadie.probe?.doubleSize == true }, "probe: \(roadie.probeJSON)")
         expectMenuBarCheckMark("Window", "Double Size", true)
+    }
+
+    /// Window › Radio Stations ⌥⌘R and the skinned menu's Radio Stations… (#0284).
+    func testRadioStationsOpensFromBothMenus() {
+        launchIdle()
+        let app = roadie.app
+        let list = element(AXID.Radio.list)
+        app.typeKey("r", modifierFlags: [.command, .option])
+        XCTAssertTrue(list.waitForExistence(timeout: 5), "⌥⌘R didn't open Radio Stations")
+        app.typeKey("w", modifierFlags: .command)
+        XCTAssertTrue(roadie.wait { !list.exists }, "⌘W didn't close Radio Stations")
+        let menu = openPopUpMenu()
+        let item = menu.menuItems["Radio Stations\u{2026}"]
+        XCTAssertTrue(item.waitForExistence(timeout: 2), "pop-up Radio Stations… missing")
+        item.click()
+        XCTAssertTrue(list.waitForExistence(timeout: 5), "the main menu didn't open Radio Stations")
+        // Closed first, so the menu item must open it (no no-op pass).
+        app.typeKey("w", modifierFlags: .command)
+        XCTAssertTrue(roadie.wait { !list.exists }, "⌘W didn't close Radio Stations the second time")
+        app.typeKey("1", modifierFlags: .command)
+        XCTAssertTrue(element(AXID.Main.Title.menu).waitForExistence(timeout: 5), "⌘1 didn't make the player key")
+        // The Window menu also lists the open window by its title, so take the command (the first match).
+        let window = app.menuBars.menuBarItems["Window"]
+        window.click()
+        let command = window.menuItems.matching(NSPredicate(format: "title == %@", "Radio Stations"))
+            .firstMatch
+        XCTAssertTrue(command.waitForExistence(timeout: 2), "Window › Radio Stations missing")
+        command.click()
+        XCTAssertTrue(list.waitForExistence(timeout: 5), "Window › Radio Stations didn't open it")
+        XCTAssertTrue(
+            roadie.wait { app.windows.firstMatch.title == "Radio Stations" },
+            "Radio Stations isn't the front window: \(app.windows.firstMatch.title)")
     }
 
     func testCheckForUpdatesIsDisabledInDebug() {

@@ -246,9 +246,32 @@ enum AXID {
         static let all = [resetAll]
     }
 
+    /// The Radio Stations window (#0284).
+    enum Radio {
+        static let list = "radio.list"
+        static let empty = "radio.empty"
+        static let add = "radio.add"
+        static let remove = "radio.remove"
+        static let edit = "radio.edit"
+        static let more = "radio.more"
+        static let status = "radio.status"
+        static let playing = "radio.playing"
+        static func row(_ name: String) -> String { "radio.row.\(Library.sanitised(name))" }
+        enum Sheet {
+            static let url = "radio.sheet.url"
+            static let name = "radio.sheet.name"
+            static let note = "radio.sheet.note"
+            static let error = "radio.sheet.error"
+            static let save = "radio.sheet.save"
+            static let all = [url, name, note, error, save]
+        }
+        static let all = [list, empty, add, remove, edit, more, status, playing] + Sheet.all
+    }
+
     static let probe = "state.probe"
 
     /// Every static identifier, for the uniqueness test.
     static let all: [String] =
-        Main.all + EQ.all + PL.all + Shade.all + Jump.all + Library.all + Skins.all + Vis.all + Shortcuts.all + [probe]
+        Main.all + EQ.all + PL.all + Shade.all + Jump.all + Library.all + Skins.all + Vis.all + Shortcuts.all + Radio.all
+        + [probe]
 }

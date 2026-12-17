@@ -46,7 +46,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if HostedTestRun.isActive {
             DispatchQueue.main.async {
                 for window in NSApp.windows
-                where ["library", "skins"].contains(where: { window.identifier?.rawValue.hasPrefix($0) == true }) {
+                where ["library", "skins", "radio"].contains(where: { window.identifier?.rawValue.hasPrefix($0) == true }) {
                     window.close()
                 }
             }
@@ -74,7 +74,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         DispatchQueue.main.async { [player, equalizer, playlist, model, welcome] in
             for window in NSApp.windows
             where window !== player.window && window !== equalizer.window && window !== playlist.window
-                && ["library", "skins"].contains(where: { window.identifier?.rawValue.hasPrefix($0) == true })
+                && ["library", "skins", "radio"].contains(where: { window.identifier?.rawValue.hasPrefix($0) == true })
             {
                 window.close()
             }

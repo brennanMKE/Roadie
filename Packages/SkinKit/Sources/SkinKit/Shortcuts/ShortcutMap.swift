@@ -102,7 +102,7 @@ public struct ShortcutMap: Equatable, Sendable {
     ]
 
     /// The menu bar's shortcuts that aren't rows, from `RoadieApp`, `SkinsCommands`, `PlaybackCommands`, `MainMenu`,
-    /// `PlaylistMenu`, `LibraryWindowView`, `ArtistListView`, and the system's items: the Edit menu, Close All (⌥⌘W) and
+    /// `PlaylistMenu`, `LibraryWindowView`, `ArtistListView`, `RadioStationsWindowView`, and the system's items: the Edit menu, Close All (⌥⌘W) and
     /// Help (⌘?).
     public static let fixedMenuBar: [(MainMenuShortcut, String)] = {
         let control: MainMenuShortcut.Modifiers = [.control, .command]
@@ -112,6 +112,7 @@ public struct ShortcutMap: Equatable, Sendable {
             (MainMenuShortcut("s"), "Save Playlist\u{2026}"),
             (MainMenuShortcut("k"), "Skin Library\u{2026}"),
             (MainMenuShortcut("l"), "Library"),
+            (MainMenuShortcut("r", option), "Radio Stations"),
             (MainMenuShortcut("1"), "Player"),
             (MainMenuShortcut("2"), "Equalizer"),
             (MainMenuShortcut("3"), "Playlist Editor"),
@@ -133,6 +134,7 @@ public struct ShortcutMap: Equatable, Sendable {
             (MainMenuShortcut("k", shift), "Visualization"),
             (MainMenuShortcut("k", option), "Visualization Settings\u{2026}"),
             (MainMenuShortcut("n"), "New Playlist"),
+            (MainMenuShortcut("i"), "Edit Station\u{2026}"),
             (MainMenuShortcut("\u{8}"), "Delete Playlist"),
             (MainMenuShortcut("w", option), "Close All"),
             (MainMenuShortcut("?"), "Roadie Help"),

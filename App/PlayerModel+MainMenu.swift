@@ -23,6 +23,7 @@ extension PlayerModel {
         case .toggleEQWindow: toggleEQWindow()
         case .togglePlaylistWindow: togglePlaylistWindow()
         case .toggleLibraryWindow: showLibrary()
+        case .showRadioStations: showRadioStations()
         case .openSkin: openSkin()
         case .nextSkin: skinBrowser.next()
         case .previousSkin: skinBrowser.previous()

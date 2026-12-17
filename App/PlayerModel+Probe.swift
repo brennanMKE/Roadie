@@ -60,7 +60,7 @@ struct TestProbe: Codable, Equatable {
     private enum CodingKeys: String, CodingKey {
         case output, feed, state, currentIndex, queue, notice, lastExternalOpen, tokenStore, maRequests, skin, skinFiles
         case visualization, panelRequests, alwaysOnTop, doubleSize, shuffle, repeatAll, timeMode, sendspinEnabled,
-            firstRunVersion, maResolutions, jump, eq, mainVisualizer, playlistVisualizer, live
+            firstRunVersion, maResolutions, jump, eq, mainVisualizer, playlistVisualizer, live, radioStations
     }
 
     /// The open and save panels a UI test asked for (#0202): `openFiles replace=true`, `saveEQF`, … in order.
@@ -107,6 +107,9 @@ struct TestProbe: Codable, Equatable {
 
     /// The live stream (#0282); nil outside UI-test mode. `opens` counts the fixture station's connections.
     var live: LiveProbe? = nil
+
+    /// The radio station names in list order (#0284); nil outside UI-test mode.
+    var radioStations: [String]? = nil
 
     struct LiveProbe: Codable, Equatable {
         var isLive: Bool
@@ -172,6 +175,7 @@ struct TestProbe: Codable, Equatable {
         try c.encode(mainVisualizer, forKey: .mainVisualizer)
         try c.encode(playlistVisualizer, forKey: .playlistVisualizer)
         try c.encode(live, forKey: .live)
+        try c.encode(radioStations, forKey: .radioStations)
     }
 
     var json: String {
@@ -228,7 +232,8 @@ extension PlayerModel {
                 ? TestProbe.PlaylistVisProbe(
                     active: visualizer.playlistDisplayActive, framesDrawn: visualizer.playlistFramesDrawn)
                 : nil,
-            live: configuration.isUITest ? liveProbe : nil)
+            live: configuration.isUITest ? liveProbe : nil,
+            radioStations: configuration.isUITest ? radioStations.stations.map(\.name) : nil)
     }
 
     private var liveProbe: TestProbe.LiveProbe {

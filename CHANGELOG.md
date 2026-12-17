@@ -8,6 +8,7 @@ All notable changes to Roadie are recorded here. The format is a strict subset o
 
 ### Added
 
+- Window › Radio Stations (⌥⌘R): play an Internet radio station on This Mac with the visualizer, and add, edit, delete, reorder or restore the stations.
 - Playlist › Add URL… plays an Internet radio stream on this Mac, with the visualizer, the station and song in the marquee, and M3U/PLS files keep their stream entries.
 
 ## [0.0.6] - 2026-11-09

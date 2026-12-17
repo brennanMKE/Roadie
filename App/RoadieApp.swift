@@ -25,6 +25,13 @@ struct RoadieApp: App {
                 .defaultAppStorage(appDelegate.model.defaults)
         }
         .defaultSize(width: 920, height: 640)
+        Window("Radio Stations", id: "radio") {
+            RadioStationsWindowView()
+                .environment(appDelegate.model)
+                .environment(appDelegate.model.radioStations)
+                .defaultAppStorage(appDelegate.model.defaults)
+        }
+        .defaultSize(width: 520, height: 520)
 
         Settings {
             SettingsView()
@@ -65,6 +72,8 @@ struct RoadieApp: App {
             PlaylistCommands(model: appDelegate.model)
             CommandGroup(after: .windowArrangement) {
                 OpenLibraryWindowButton(showsShortcut: false)
+                Button("Radio Stations") { appDelegate.model.showRadioStations() }
+                    .keyboardShortcut("r", modifiers: [.command, .option])
                 Divider()
                 Button("Player") { appDelegate.player.show() }
                     .keyboardShortcut("1")

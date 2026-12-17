@@ -101,6 +101,10 @@ struct ShortcutMapTests {
         #expect(map.warning(for: .menuPlay)?.text == "Used by Skin Library\u{2026} in the menu bar")
         let delete = rebind(.menuPlay, ShortcutBinding(key: "delete", modifiers: .command))
         #expect(delete.warning(for: .menuPlay) == .usedByMenu("Delete Playlist"))
+        let radio = rebind(.menuPlay, ShortcutBinding(key: "r", modifiers: [.command, .option]))
+        #expect(radio.warning(for: .menuPlay) == .usedByMenu("Radio Stations"))
+        let edit = rebind(.menuPlay, ShortcutBinding(key: "i", modifiers: .command))
+        #expect(edit.warning(for: .menuPlay) == .usedByMenu("Edit Station\u{2026}"))
     }
 
     @Test func playlistKeyWarns() {

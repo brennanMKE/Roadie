@@ -131,7 +131,7 @@ Warn and save, as Batty does, except the refusal in §3. A row shows at most one
 |---|---|---|
 | `.reserved` | ⌘Q ⌘H ⌥⌘H ⌘M ⌘W ⌘\` ⌘, ⌘Space ⌃⌘Space ⌃⌘Q ⇧⌘3 ⇧⌘4 ⇧⌘5 | Reserved by macOS. Choose a different shortcut. |
 | `.usedBy(action)` | Another row with the same binding and a different `hotkey`, in any section. Both rows warn; the first in catalog order wins | Used by Pause |
-| `.usedByMenu(title)` | A fixed menu bar shortcut (`ShortcutMap.fixedMenuBar`): ⌘S, ⌘K, ⌘L, ⌘1–3, ⌃⌘W/E/P/L, ⌥⌘O, ⇧⌘O, ⌘], ⌘[, ⇧⌘R, ⌥⌘1–3, ⌥⌘L, ⌥⌘S, ⇧⌘K, ⌥⌘K, ⌘N, ⌘⌫, ⌥⌘W, ⌘?, ⌘Q (`.reserved` shows first), Edit's ⌘A/C/V/X/Z and ⇧⌘Z | Used by Skin Library… in the menu bar |
+| `.usedByMenu(title)` | A fixed menu bar shortcut (`ShortcutMap.fixedMenuBar`): ⌘S, ⌘K, ⌘L, ⌥⌘R, ⌘1–3, ⌃⌘W/E/P/L, ⌥⌘O, ⇧⌘O, ⌘], ⌘[, ⇧⌘R, ⌥⌘1–3, ⌥⌘L, ⌥⌘S, ⇧⌘K, ⌥⌘K, ⌘N, ⌘I, ⌘⌫, ⌥⌘W, ⌘?, ⌘Q (`.reserved` shows first), Edit's ⌘A/C/V/X/Z and ⇧⌘Z | Used by Skin Library… in the menu bar |
 | `.playlistKey(title)` | A window row on bare Q, Delete or Return | In the playlist editor's list this key is Queue. |
 
 ⌘Tab isn't listed because Tab can't be bound. ⇧⌘3, 4 and 5 are stored as ⌘#, ⌘$ and ⌘%, because §5 drops ⇧ from a symbol,

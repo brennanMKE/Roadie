@@ -26,7 +26,7 @@ struct MainMenuTests {
         }
         #expect(
             labels == [
-                "About Roadie", "Check for Updates…", "-", "Play File…", "Add to Playlist…", "-", "Equalizer", "Playlist Editor", "Media Library", "-",
+                "About Roadie", "Check for Updates…", "-", "Play File…", "Add to Playlist…", "-", "Equalizer", "Playlist Editor", "Media Library", "Radio Stations…", "-",
                 "Skins >", "Options >", "Playback >", "Visualization >", "-", "Exit",
             ])
     }
@@ -80,7 +80,7 @@ struct MainMenuTests {
     @Test func everyCommandAppearsOnce() {
         let commands = items(MainMenu.entries(MainMenuState())).map(\.command)
         #expect(Set(commands).count == commands.count)
-        #expect(commands.count == 29)
+        #expect(commands.count == 30)
     }
 
     @Test func unsupportedEntriesAreAbsent() {
@@ -97,6 +97,7 @@ struct MainMenuTests {
         #expect(item(.toggleEQWindow)?.shortcut == MainMenuShortcut("2"))
         #expect(item(.togglePlaylistWindow)?.shortcut == MainMenuShortcut("3"))
         #expect(item(.toggleLibraryWindow)?.shortcut == MainMenuShortcut("l"))
+        #expect(item(.showRadioStations)?.shortcut == MainMenuShortcut("r", [.command, .option]))
         #expect(item(.toggleMainShade)?.shortcut == MainMenuShortcut("w", [.command, .control]))
         #expect(item(.toggleEQShade)?.shortcut == MainMenuShortcut("e", [.command, .control]))
         #expect(item(.togglePlaylistShade)?.shortcut == MainMenuShortcut("p", [.command, .control]))

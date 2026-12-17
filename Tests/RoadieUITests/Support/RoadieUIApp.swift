@@ -85,6 +85,8 @@ struct ProbeState: Decodable {
     var playlistVisualizer: PlaylistVisProbe?
     /// The live stream (#0282); nil from an older app.
     var live: LiveProbe?
+    /// The radio station names in list order (#0284); nil from an older app.
+    var radioStations: [String]?
 
     struct LiveProbe: Decodable {
         var isLive: Bool

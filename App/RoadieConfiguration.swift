@@ -223,12 +223,14 @@ struct RoadieConfiguration: @unchecked Sendable {
 
     #if DEBUG
     /// `-RoadieRadioStations <file>` (#0283): the data directory's `radio-stations.json` is replaced by a copy of the
-    /// file, so a UI test starts from a fixture station list. Test mode only; the real file is never touched.
+    /// file (or removed for `starter`), so a UI test starts from a fixture station list. Test mode only; the real file is never touched.
     static func seedRadioStations(arguments: UserDefaults, into data: URL) {
         guard let source = arguments.string(forKey: Argument.radioStations), !source.isEmpty else { return }
         let target = data.appending(path: "radio-stations.json", directoryHint: .notDirectory)
         let fm = FileManager.default
         try? fm.removeItem(at: target)
+        // `starter` (#0284): no file, so the starter list loads, even when a retry left an edited list behind.
+        guard source != "starter" else { return }
         do {
             try fm.copyItem(at: URL(fileURLWithPath: source), to: target)
         } catch {

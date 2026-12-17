@@ -99,6 +99,7 @@ final class PlayerModelDispatchTests: PlayerModelTestCase {
         table[.toggleEQWindow] = becomes { $0.isEQWindowOpen }
         table[.togglePlaylistWindow] = becomes { $0.isPlaylistWindowOpen }
         table[.toggleLibraryWindow] = requested(.library)
+        table[.showRadioStations] = requested(.radioStations)
         table[.openSkin] = requested(.openSkin)
         table[.timeElapsed] = Row { m in
             m.timeMode = .remaining

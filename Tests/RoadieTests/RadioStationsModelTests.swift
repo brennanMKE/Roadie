@@ -1,4 +1,6 @@
+import AudioCore
 import Foundation
+import LibraryBrowser
 import LocalPlayback
 import XCTest
 
@@ -76,5 +78,61 @@ final class RadioStationsModelTests: PlayerModelTestCase {
         XCTAssertEqual(
             configuration.radioStationsFileURL.standardizedFileURL,
             data.appending(path: "radio-stations.json").standardizedFileURL)
+    }
+
+    // MARK: Playing from the Radio Stations window (#0284)
+
+    private func streamURLs(_ model: PlayerModel) -> [URL?] {
+        model.player.queue.tracks.map { if case .stream(let url) = $0.source { url } else { nil } }
+    }
+
+    func testPlayStationReplacesTheQueue() throws {
+        let model = try makeModel()
+        restoreThreeTracks(model)
+        let station = RadioStationList.starter[0]
+        model.playRadioStations([station.id])
+        XCTAssertEqual(streamURLs(model), [station.url])
+        XCTAssertEqual(model.player.queue.tracks.map(\.title), [station.name])
+        XCTAssertEqual(model.player.queue.currentIndex, 0)
+    }
+
+    func testPlayStationIsRefusedWhileASpeakerIsSelected() async throws {
+        let model = try makeModel(scenario: .libraryIdle)
+        let speaker = try await connectedSpeaker(model)
+        model.selectedOutput = speaker
+        restoreThreeTracks(model)
+        model.playRadioStations([RadioStationList.starter[0].id])
+        XCTAssertEqual(model.notice?.text, LocalPlaybackGate.switchToThisMac)
+        XCTAssertEqual(model.player.queue.tracks.map(\.title), ["Tone A", "Tone B", "Tone C"])
+        model.addRadioStationsToPlaylist([RadioStationList.starter[0].id])
+        XCTAssertEqual(model.player.queue.tracks.count, 3)
+    }
+
+    func testPlayUsesTheFirstSelectedInListOrder() throws {
+        let model = try makeModel()
+        let starter = RadioStationList.starter
+        model.playRadioStations([starter[4].id, starter[2].id, starter[7].id])
+        XCTAssertEqual(streamURLs(model), [starter[2].url])
+    }
+
+    func testAddStationsToPlaylistAppendsInListOrder() throws {
+        let model = try makeModel()
+        restoreThreeTracks(model)
+        let starter = RadioStationList.starter
+        model.addRadioStationsToPlaylist([starter[5].id, starter[1].id])
+        XCTAssertEqual(
+            model.player.queue.tracks.map(\.title), ["Tone A", "Tone B", "Tone C", starter[1].name, starter[5].name])
+    }
+
+    func testPlayingStationFollowsTheCurrentTrack() throws {
+        let model = try makeModel()
+        restoreThreeTracks(model)
+        XCTAssertNil(model.playingStationURL, "a local file isn't a station")
+        let station = RadioStationList.starter[0]
+        model.player.clearQueue()
+        model.player.restoreQueue(
+            [Track.stream(station.url, title: station.name)], currentIndex: 0, repeatMode: .off, isShuffled: false)
+        XCTAssertEqual(model.player.state, .stopped)
+        XCTAssertNil(model.playingStationURL, "a stopped stream isn't playing")
     }
 }
