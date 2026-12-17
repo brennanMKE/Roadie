@@ -69,6 +69,8 @@ struct PlaylistView: View {
             AddURLSheet { url, name in
                 model.isAddingURL = false
                 if let url { model.addStream(urlText: url, name: name) }
+            } showSavedStations: {
+                model.showRadioStations()
             }
         }
     }

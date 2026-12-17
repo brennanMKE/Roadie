@@ -126,6 +126,10 @@ enum PlaylistContextMenus {
         let info = ActionMenuItem(title: "File Info…") { if let track { model.showFileInfo(for: track) } }
         info.isEnabled = track != nil
         menu.addItem(info)
+        // A stream row the station list doesn't hold yet (#0285); hidden otherwise.
+        if !model.streamsToSave.isEmpty {
+            menu.addItem(ActionMenuItem(title: "Save to Radio Stations") { model.saveSelectedStreamsToRadioStations() })
+        }
         // Then Load Playlist… and Clear Playlist (#0229), from the same model as LIST and REM.
         menu.addItem(.separator())
         PlaylistMenuBuilder.add(PlaylistMenu.contextEntries(model.playlistMenuState), to: menu) { model.perform($0) }

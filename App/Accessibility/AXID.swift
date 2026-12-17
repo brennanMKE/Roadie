@@ -119,7 +119,8 @@ enum AXID {
             static let name = "pl.addURL.name"
             static let add = "pl.addURL.add"
             static let cancel = "pl.addURL.cancel"
-            static let all = [url, name, add, cancel]
+            static let savedStations = "pl.addURL.saved"
+            static let all = [url, name, add, cancel, savedStations]
         }
         static let all = alwaysPresent + [resize, visualizer, titleShade, titleClose] + Menu.entries.values.map { $0.id }.sorted()
             + AddURL.all

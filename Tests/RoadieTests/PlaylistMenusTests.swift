@@ -1,5 +1,7 @@
 import AppKit
+import AudioCore
 import Foundation
+import LocalPlayback
 import XCTest
 
 @testable import Roadie
@@ -120,6 +122,71 @@ final class PlaylistMenusTests: PlayerModelTestCase {
         let unflipped = NSView(frame: view.bounds)
         window.contentView = unflipped
         XCTAssertEqual(PlaylistContextMenus.point(NSPoint(x: 110, y: 590), in: unflipped), NSPoint(x: 10, y: 390))
+    }
+
+    // MARK: Save to Radio Stations (#0285)
+
+    private func stream(_ url: String, _ title: String) -> Track {
+        Track(title: title, artist: "", duration: 0, source: .stream(URL(string: url)!))
+    }
+
+    private func file(_ title: String) -> Track {
+        Track(title: title, artist: "", duration: 150, source: .file(URL(fileURLWithPath: "/nonexistent/\(title).mp3")))
+    }
+
+    private func restore(_ model: PlayerModel, _ tracks: [Track]) {
+        model.player.clearQueue()
+        model.player.restoreQueue(tracks, currentIndex: 0, repeatMode: .off, isShuffled: false)
+    }
+
+    private static let grooveSalad = "https://ice6.somafm.com/groovesalad-128-mp3"
+
+    func testRowMenuOffersSaveToRadioStationsForAnUnlistedStream() throws {
+        let model = try makeModel()
+        restore(model, [stream("https://radio.example.test/a.mp3", "Roadie Test FM")])
+        model.playlist.click(0)
+        let menu = PlaylistContextMenus.rowMenu(model)
+        XCTAssertEqual(
+            menu.items.map(\.title),
+            ["Play", "Queue", "", "Remove", "File Info…", "Save to Radio Stations", "", "Load Playlist…",
+             "Clear Playlist"])
+        try fire(menu, "Save to Radio Stations")
+        let last = try XCTUnwrap(model.radioStations.stations.last)
+        XCTAssertEqual(last.name, "Roadie Test FM")
+        XCTAssertEqual(last.url.absoluteString, "https://radio.example.test/a.mp3")
+        XCTAssertTrue(model.notice?.text.contains("Radio Stations") == true, "notice: \(String(describing: model.notice))")
+        XCTAssertFalse(PlaylistContextMenus.rowMenu(model).items.contains { $0.title == "Save to Radio Stations" })
+    }
+
+    func testRowMenuHidesSaveForFilesAndListedStreams() throws {
+        let model = try makeModel()
+        restore(model, [file("Tone A"), stream(Self.grooveSalad, "Groove")])
+        model.playlist.click(0)
+        XCTAssertFalse(PlaylistContextMenus.rowMenu(model).items.contains { $0.title == "Save to Radio Stations" })
+        model.playlist.click(1)
+        XCTAssertFalse(PlaylistContextMenus.rowMenu(model).items.contains { $0.title == "Save to Radio Stations" })
+    }
+
+    func testSaveSelectedStreamsAddsEachUnlistedStreamOnce() throws {
+        let configuration = try testConfiguration()
+        let model = makeModel(configuration)
+        let a = "https://radio.example.test/a.mp3"
+        let b = "https://b.example.test/live"
+        restore(model, [
+            stream(a, "Roadie Test FM"), file("Tone A"), stream(b, ""), stream(a, "Again"),
+            stream(Self.grooveSalad, "Groove"),
+        ])
+        model.playlist.selectAll()
+        XCTAssertEqual(model.streamsToSave.map(\.name), ["Roadie Test FM", "b.example.test"])
+        XCTAssertEqual(model.streamsToSave.map(\.url.absoluteString), [a, b])
+        let before = model.radioStations.stations.count
+        model.saveSelectedStreamsToRadioStations()
+        XCTAssertEqual(model.radioStations.stations.count, before + 2)
+        XCTAssertEqual(model.radioStations.stations.suffix(2).map(\.name), ["Roadie Test FM", "b.example.test"])
+        XCTAssertEqual(model.notice?.text, "Saved 2 stations to Radio Stations")
+        let loaded = RadioStationStore(fileURL: configuration.radioStationsFileURL).load()
+        XCTAssertEqual(loaded.stations.suffix(2).map(\.url.absoluteString), [a, b])
+        XCTAssertTrue(model.streamsToSave.isEmpty)
     }
 }
 

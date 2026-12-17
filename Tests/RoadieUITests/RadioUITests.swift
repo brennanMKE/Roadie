@@ -242,4 +242,59 @@ final class RadioUITests: RoadieUITestCase {
         XCTAssertEqual(stationNames.count, 22)
         XCTAssertEqual(Array(stationNames.suffix(3)), ["Groove Salad", "DEF CON Radio", "Drone Zone"])
     }
+
+    // MARK: Save to Radio Stations (#0285)
+
+    func testSaveStreamToRadioStations() {
+        launch(windows: [.main, .playlist], extra: radioArguments + ["-RoadieRadioStations", "starter"])
+        XCTAssertTrue(roadie.main.play.waitForExistence(timeout: 10), "main.play never appeared")
+        if !(roadie.probe?.queue.isEmpty ?? true) { clickMenuBar("Playlist", "Clear Playlist") }
+        clickMenuBar("Playlist", "Add URL…")
+        let field = roadie.element(AXID.PL.AddURL.url)
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "the stream sheet never opened")
+        field.click()
+        field.typeText("https://radio.example.test/roadie.mp3")
+        let name = roadie.element(AXID.PL.AddURL.name)
+        name.click()
+        name.typeText("Roadie Test FM")
+        roadie.click(roadie.element(AXID.PL.AddURL.add))
+        XCTAssertTrue(
+            roadie.wait { self.roadie.probe?.queue.map(\.title) == ["Roadie Test FM"] }, "probe: \(roadie.probeJSON)")
+
+        let row = roadie.playlist.row(0)
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "no playlist row 0")
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).rightClick()
+        let save = roadie.app.menuItems["Save to Radio Stations"].firstMatch
+        XCTAssertTrue(save.waitForExistence(timeout: 3), "row menu has no Save to Radio Stations")
+        save.click()
+        XCTAssertTrue(
+            roadie.wait { self.stationNames.last == "Roadie Test FM" }, "not saved: \(roadie.probeJSON)")
+        let file = URL(fileURLWithPath: dataDirectory).appending(path: "radio-stations.json")
+        XCTAssertTrue(
+            roadie.wait {
+                ((try? String(contentsOf: file, encoding: .utf8)) ?? "").contains("radio.example.test")
+            }, "radio-stations.json has no radio.example.test")
+
+        openStations()
+        XCTAssertTrue(stationRow("Roadie Test FM").waitForExistence(timeout: 5), "the window doesn't list it")
+        roadie.app.typeKey("w", modifierFlags: .command)
+        XCTAssertTrue(roadie.wait { !self.element(AXID.Radio.list).exists }, "Radio Stations didn't close")
+
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).rightClick()
+        XCTAssertTrue(roadie.app.menuItems["File Info…"].firstMatch.waitForExistence(timeout: 3), "no row menu")
+        XCTAssertFalse(save.exists, "Save to Radio Stations offered for a listed stream")
+        roadie.app.typeKey(.escape, modifierFlags: [])
+    }
+
+    func testAddURLSheetOpensRadioStations() {
+        launchRadio()
+        if !(roadie.probe?.queue.isEmpty ?? true) { clickMenuBar("Playlist", "Clear Playlist") }
+        clickMenuBar("Playlist", "Add URL…")
+        let saved = roadie.element(AXID.PL.AddURL.savedStations)
+        XCTAssertTrue(saved.waitForExistence(timeout: 5), "the stream sheet has no Saved Stations…")
+        saved.click()
+        XCTAssertTrue(roadie.wait { !saved.exists }, "the sheet didn't close")
+        XCTAssertTrue(element(AXID.Radio.list).waitForExistence(timeout: 5), "Radio Stations didn't open")
+        XCTAssertEqual(roadie.probe?.queue.count, 0, "probe: \(roadie.probeJSON)")
+    }
 }

@@ -5,6 +5,8 @@ import SwiftUI
 /// and name on Add, nil on Cancel.
 struct AddURLSheet: View {
     let done: (_ url: String?, _ name: String) -> Void
+    /// Saved Stations… (#0285): closes the sheet like Cancel, then opens the Radio Stations window.
+    var showSavedStations: () -> Void = {}
     @State private var url = ""
     @State private var name = ""
 
@@ -15,6 +17,12 @@ struct AddURLSheet: View {
             TextField("Name", text: $name, prompt: Text("Optional, defaults to the host"))
                 .accessibilityIdentifier(AXID.PL.AddURL.name)
             HStack {
+                Button("Saved Stations…") {
+                    done(nil, "")
+                    showSavedStations()
+                }
+                .buttonStyle(.link)
+                .accessibilityIdentifier(AXID.PL.AddURL.savedStations)
                 Spacer()
                 Button("Cancel") { done(nil, "") }
                     .keyboardShortcut(.cancelAction)
