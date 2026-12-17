@@ -404,6 +404,14 @@ Design: [visualization.md](visualization.md) §8.4; one row per feature, added b
 | Classic and MilkDrop presets in one list; → crosses between them with a crossfade; the probe names the renderer drawing (#0257) | UI `VisualizationUITests.testArrowCrossesFromClassicToMilkDrop`, `.testPresetsFolderAddsItsPresets`; Unit `RoadieTests.MixedVisualizerTests`, `VisualizationModelTests.testClassicRendererNoLongerLoadsMilkPresets`, `MilkVisualizerTests.testDrawCommitsEveryCommandBuffer` (frame counter) |
 | MilkDrop presets render through MilkMetal: the 42 bundled presets by title, your folder in Release, spike-tunnel first on a fresh install; a preset that can't be read is skipped (#0258) | UI `VisualizationUITests.testBundledMilkDropPresetsRender`; Unit `RoadieTests.BundledPresetTests`, `PresetCatalogTests.testBundledNamesComeFromTheGallery`; *by hand* on real hardware for look and frame rate |
 
+### 5.13 Radio Stations
+
+Design: [internet-radio.md](internet-radio.md) §5–§6; rows added by #0283–#0285.
+
+| Feature | Test |
+|---|---|
+| Station list kept in `radio-stations.json`: 22 starter stations on first launch, written on the first change, empty stays empty, bad stations dropped, unreadable file kept as `.bad`, `-RoadieRadioStations` seeds a fixture (#0283) | Unit `RadioStationListTests`, `RadioStationStoreTests`, `RoadieTests.RadioStationsModelTests`, `PlayerModelConfigurationTests.testRadioStationsArgumentSeedsTheDataDirectory`; UI with #0284 |
+
 ## 6. Runner and logging
 
 The Haiku runner (Issues.md phase 2v) doesn't change: it runs one `scripts/verify.sh …` command and returns the stdout verbatim. UI runs can exceed the 600 s foreground timeout, so a `--ui` or `--coverage` command runs in the background and the runner waits for its completion notification, as `--stress` and `--corpus` already do. Everything else is in `verify.sh` and `run-tests-vm.sh`:

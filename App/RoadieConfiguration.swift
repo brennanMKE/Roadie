@@ -99,6 +99,7 @@ struct RoadieConfiguration: @unchecked Sendable {
         static let museumFeatured = "RoadieMuseumFeatured"
         static let seedSkins = "RoadieSeedSkins"
         static let seedSkinsOmit = "RoadieSeedSkinsOmit"
+        static let radioStations = "RoadieRadioStations"
         static let visRenderer = "RoadieVisRenderer"
         static let visSeed = "RoadieVisSeed"
         static let visAutoAdvance = "RoadieVisAutoAdvance"
@@ -134,6 +135,7 @@ struct RoadieConfiguration: @unchecked Sendable {
         // The XCUITest runner is sandboxed (read-only outside its container), so the app makes its own directories.
         try? FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
         seedSkinsFolder(arguments: arguments)
+        seedRadioStations(arguments: arguments, into: data)
         var configuration = RoadieConfiguration()
         configuration.isUITest = true
         configuration.bundledPresetsFolder = appPresetsFolder
@@ -206,6 +208,22 @@ struct RoadieConfiguration: @unchecked Sendable {
         }
     }
 
+    #if DEBUG
+    /// `-RoadieRadioStations <file>` (#0283): the data directory's `radio-stations.json` is replaced by a copy of the
+    /// file, so a UI test starts from a fixture station list. Test mode only; the real file is never touched.
+    static func seedRadioStations(arguments: UserDefaults, into data: URL) {
+        guard let source = arguments.string(forKey: Argument.radioStations), !source.isEmpty else { return }
+        let target = data.appending(path: "radio-stations.json", directoryHint: .notDirectory)
+        let fm = FileManager.default
+        try? fm.removeItem(at: target)
+        do {
+            try fm.copyItem(at: URL(fileURLWithPath: source), to: target)
+        } catch {
+            print("[RoadieRadioStations] couldn't copy \(source) to \(target.path): \(error)")
+        }
+    }
+    #endif
+
     /// The hosted unit-test run's host model (#0193 review): a temp data directory, a fresh defaults suite, Music
     /// Assistant unconfigured, no discovery, the fixture Museum and recorded external opens.
     static func hostedUnitTests() -> RoadieConfiguration {
@@ -224,6 +242,11 @@ struct RoadieConfiguration: @unchecked Sendable {
     /// tokens, real servers) with `.standard` defaults. `LegacyDataCleanup` (a Keychain query and `.standard`) runs only
     /// then; any test configuration (in-memory tokens, or a defaults suite) is isolated.
     var isIsolated: Bool { musicAssistant != .live || defaults !== UserDefaults.standard }
+
+    var radioStationsFileURL: URL {
+        dataDirectory.map { $0.appending(path: "radio-stations.json", directoryHint: .notDirectory) }
+            ?? RadioStationStore.defaultURL()
+    }
 
     var queueFileURL: URL {
         dataDirectory.map { $0.appending(path: "queue.json", directoryHint: .notDirectory) } ?? QueueStore.defaultURL()

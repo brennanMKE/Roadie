@@ -210,6 +210,31 @@ final class PlayerModelConfigurationTests: XCTestCase {
         XCTAssertFalse(normal.isUITest)
     }
 
+    func testRadioStationsArgumentSeedsTheDataDirectory() throws {
+        let data = try makeFolder()
+        let fixtureFolder = try makeFolder()
+        let fixture = fixtureFolder.appending(path: "fixture.json")
+        let json = #"{"version":1,"stations":[]}"#
+        try Data(json.utf8).write(to: fixture)
+        let target = data.appending(path: "radio-stations.json")
+        try Data("old".utf8).write(to: target)
+
+        let arguments = makeDefaults()
+        arguments.set("1", forKey: "RoadieUITest")
+        arguments.set(data.path, forKey: "RoadieDataDir")
+        arguments.set(fixture.path, forKey: "RoadieRadioStations")
+        let configuration = RoadieConfiguration.fromProcess(arguments: arguments, hostedTestRun: false)
+        XCTAssertEqual(configuration.radioStationsFileURL.standardizedFileURL.path, target.standardizedFileURL.path)
+        XCTAssertEqual(try String(contentsOf: target, encoding: .utf8), json)
+
+        let other = try makeFolder()
+        let stray = makeDefaults()
+        stray.set(other.path, forKey: "RoadieDataDir")
+        stray.set(fixture.path, forKey: "RoadieRadioStations")
+        _ = RoadieConfiguration.fromProcess(arguments: stray, hostedTestRun: false)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: other.appending(path: "radio-stations.json").path))
+    }
+
     func testLiveConfigurationIsTheDefault() {
         let standard = RoadieConfiguration.standard
         XCTAssertEqual(standard.musicAssistant, .live)

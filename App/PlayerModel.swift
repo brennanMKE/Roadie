@@ -212,6 +212,8 @@ final class PlayerModel {
     let playlist: PlaylistModel
     /// The user's key bindings (#0278).
     let shortcuts: ShortcutsStore
+    /// The user's Internet radio stations (#0283).
+    let radioStations: RadioStationsModel
     /// Shuffle and repeat live in the local player's queue, so they read as off for other outputs.
     var isShuffled: Bool { playsLocalQueue && player.isShuffled }
     var isRepeating: Bool { playsLocalQueue && player.repeatMode != .off }
@@ -545,6 +547,7 @@ final class PlayerModel {
         // Restore the queue stopped at the saved track (nothing plays, no audio device opens), then start saving changes.
         queueFileURL = configuration.queueFileURL
         let queueStore = QueueStore(fileURL: configuration.queueFileURL)
+        radioStations = RadioStationsModel(store: RadioStationStore(fileURL: configuration.radioStationsFileURL))
         let loaded = queueStore.loadQueue()
         if let loaded { stack.output.restore(loaded.snapshot) }
         queueAutosaver = QueueAutosaver(output: stack.output, store: queueStore)
