@@ -86,7 +86,11 @@ public enum LocalTrackLoader {
 
         var candidates: [Int] = []
         for (index, url) in all.enumerated() {
-            if !FileManager.default.fileExists(atPath: url.path) {
+            if !url.isFileURL {
+                // A playlist's stream entry (#0282): queued as a stream, never opened here.
+                let title = hints[index]?.title.flatMap { $0.isEmpty ? nil : $0 } ?? url.host ?? url.absoluteString
+                tracks[index] = Track.stream(url, title: title)
+            } else if !FileManager.default.fileExists(atPath: url.path) {
                 skip(index, "file not found")
             } else if !isAudio(url) {
                 skip(index, "not an audio file")
@@ -270,6 +274,8 @@ public enum LocalTrackLoader {
                     expand(file, depth: depth + 1, ancestors: ancestors.union([key]))
                 case .file(let file):
                     result.append((file, PlaylistHint(title: entry.title, duration: entry.duration)))
+                case .stream(let url):
+                    result.append((url, PlaylistHint(title: entry.title, duration: nil)))
                 case .skip(let location, let reason):
                     skip(playlist.deletingLastPathComponent().appending(path: location), reason)
                 }

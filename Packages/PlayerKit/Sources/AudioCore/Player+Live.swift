@@ -10,8 +10,14 @@ public struct LiveMetadata: Sendable, Equatable {
     public var streamTitle: String?
     public var bitrateKbps: Int?
     public var genre: String?
+    /// "MP3" or "AAC" from the station's Content-Type; nil when it didn't say (#0282).
+    public var codec: String?
 
-    public init(stationName: String? = nil, streamTitle: String? = nil, bitrateKbps: Int? = nil, genre: String? = nil) {
+    public init(
+        stationName: String? = nil, streamTitle: String? = nil, bitrateKbps: Int? = nil, genre: String? = nil,
+        codec: String? = nil
+    ) {
+        self.codec = codec
         self.stationName = stationName
         self.streamTitle = streamTitle
         self.bitrateKbps = bitrateKbps
@@ -87,7 +93,7 @@ extension Player {
         let info = source.info
         let meta = LiveMetadata(
             stationName: info.name, streamTitle: liveMetadata?.streamTitle, bitrateKbps: info.bitrateKbps,
-            genre: info.genre)
+            genre: info.genre, codec: info.codec.displayName)
         if liveMetadata != meta {
             liveMetadata = meta
             emit(.liveMetadataChanged(meta))

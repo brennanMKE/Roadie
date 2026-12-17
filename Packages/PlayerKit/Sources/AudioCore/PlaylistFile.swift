@@ -22,6 +22,8 @@ public enum PlaylistFile {
 
     public enum Resolved: Equatable, Sendable {
         case file(URL)
+        /// An `http(s)` entry: an Internet radio stream (#0282).
+        case stream(URL)
         case skip(location: String, reason: String)
     }
 
@@ -95,6 +97,12 @@ public enum PlaylistFile {
         let folder = playlistURL.deletingLastPathComponent()
         let url: URL
         if let scheme = urlScheme(of: location) {
+            if scheme == "http" || scheme == "https" {
+                guard let streamURL = URL(string: location), streamURL.host != nil else {
+                    return .skip(location: location, reason: "not a valid stream URL")
+                }
+                return .stream(streamURL)
+            }
             guard scheme == "file", let fileURL = URL(string: location), fileURL.isFileURL else {
                 return .skip(location: location, reason: "streams are not supported")
             }
@@ -108,13 +116,17 @@ public enum PlaylistFile {
         return .file(url)
     }
 
-    /// Writes the `.file` tracks; `skipped` counts the others (server tracks have no local path).
+    /// Writes the `.file` tracks and `.stream` URLs (#0282, length -1); `skipped` counts anything else.
     public static func serialize(_ tracks: [Track], format: Format, playlistURL: URL) -> (data: Data, written: Int, skipped: Int) {
         let folderPath = playlistURL.deletingLastPathComponent().standardizedFileURL.path
         let prefix = folderPath.hasSuffix("/") ? folderPath : folderPath + "/"
         var rows: [(path: String, title: String, seconds: Int)] = []
         var skipped = 0
         for track in tracks {
+            if case .stream(let url) = track.source {
+                rows.append((url.absoluteString, track.title, -1))
+                continue
+            }
             guard case .file(let url) = track.source else {
                 skipped += 1
                 continue

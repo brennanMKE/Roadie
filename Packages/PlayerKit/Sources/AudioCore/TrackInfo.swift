@@ -22,6 +22,11 @@ public struct TrackInfo: Equatable, Sendable {
     public var bitrateKbps: Int?
     public var sampleRate: Double?
     public var channels: Int?
+    /// A live stream's URL (#0282); nil for a file. When set, `title` is the station.
+    public var stationURL: URL?
+    /// A live stream's current ICY title.
+    public var streamTitle: String?
+    public var genre: String?
 
     public init(
         title: String, artist: String, album: String? = nil, duration: TimeInterval? = nil, format: String? = nil,
@@ -38,7 +43,17 @@ public struct TrackInfo: Equatable, Sendable {
     }
 
     /// The opened file's `format` wins over the track's metadata for sample rate and channels.
-    public init(track: Track, format: PlaybackFormat?) {
+    public init(track: Track, format: PlaybackFormat?, live: LiveMetadata? = nil) {
+        if case .stream(let url) = track.source {
+            self.init(
+                title: track.title, artist: "", format: live?.codec ?? "Stream",
+                bitrateKbps: live?.bitrateKbps ?? track.bitrate, sampleRate: format?.sampleRate ?? track.sampleRate,
+                channels: format?.channels ?? track.channels)
+            stationURL = url
+            streamTitle = live?.streamTitle
+            genre = live?.genre
+            return
+        }
         let fileFormat: String? = switch track.source {
         case .file(let url): url.pathExtension.isEmpty ? nil : url.pathExtension.uppercased()
         case .stream: nil
@@ -50,7 +65,19 @@ public struct TrackInfo: Equatable, Sendable {
     }
 
     public var rows: [Row] {
-        [
+        if let stationURL {
+            return [
+                Row("Station", Self.text(title)),
+                Row("URL", stationURL.absoluteString),
+                Row("Title", Self.text(streamTitle)),
+                Row("Format", Self.text(format)),
+                Row("Bitrate", bitrateKbps.map { "\($0) kbps" } ?? Self.missing),
+                Row("Sample rate", sampleRate.map(Self.rateText) ?? Self.missing),
+                Row("Channels", channels.map(Self.channelsText) ?? Self.missing),
+                Row("Genre", Self.text(genre)),
+            ]
+        }
+        return [
             Row("Title", Self.text(title)),
             Row("Artist", Self.text(artist)),
             Row("Album", Self.text(album)),

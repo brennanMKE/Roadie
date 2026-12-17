@@ -30,7 +30,8 @@ public struct TimeDigits: Equatable, Sendable {
     public static func shown(mode: TimeMode, elapsed: TimeInterval, duration: TimeInterval) -> TimeDigits {
         switch mode {
         case .elapsed: TimeDigits(seconds: elapsed)
-        case .remaining: TimeDigits(seconds: max(duration - elapsed, 0))
+        // A live stream has no duration: Winamp shows elapsed (#0282).
+        case .remaining: duration > 0 ? TimeDigits(seconds: max(duration - elapsed, 0)) : TimeDigits(seconds: elapsed)
         }
     }
 }

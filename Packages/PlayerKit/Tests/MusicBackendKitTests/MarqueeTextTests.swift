@@ -47,6 +47,18 @@ import Testing
     }
 
 
+    @Test func displaysALiveStreamAsStationAndSongWithoutDuration() {
+        let live = NowPlaying(output: output, state: .playing, title: "Song", artist: "radio.example", duration: nil)
+        #expect(MarqueeText.display(live, number: 1) == "1. radio.example - Song")
+    }
+
+    @Test func displaysBufferingWhileALiveStreamStalls() {
+        let live = NowPlaying(output: output, state: .playing, title: "Song", artist: "radio.example", duration: nil)
+        #expect(MarqueeText.display(live, number: 1, isBuffering: true) == MarqueeText.buffering)
+        #expect(MarqueeText.display(NowPlaying(output: output, state: .playing), number: 1, isBuffering: true)
+            == MarqueeText.idle)
+    }
+
     @Test func formatsEqualizerTextLikeWebamp() {
         #expect(MarqueeText.equalizer(bandHz: 60, gain: 3.4) == "EQ: 60HZ +3.4 DB")
         #expect(MarqueeText.equalizer(bandHz: 1000, gain: -12) == "EQ: 1KHZ -12 DB")

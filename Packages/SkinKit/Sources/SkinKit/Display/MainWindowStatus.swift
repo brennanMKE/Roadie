@@ -31,7 +31,7 @@ public struct MainWindowStatus: Equatable, Sendable {
     public var showsTime: Bool { transport != .stopped }
     /// `.pause #time { animation: blink }`.
     public var blinksTime: Bool { transport == .paused }
-    public var showsMinus: Bool { showsTime && timeMode == .remaining }
+    public var showsMinus: Bool { showsTime && timeMode == .remaining && duration > 0 }
     public var digits: TimeDigits {
         showsTime ? .shown(mode: timeMode, elapsed: elapsed, duration: duration) : .blank
     }

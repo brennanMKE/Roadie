@@ -64,6 +64,12 @@ struct MainWindowStatusTests {
         #expect(!status(.stopped, mode: .remaining).showsMinus)
     }
 
+    @Test func remainingModeWithoutDurationShowsElapsedWithoutMinus() {
+        let live = status(.playing, mode: .remaining, elapsed: 42, duration: 0)
+        #expect(!live.showsMinus)
+        #expect(live.digits == digits(0, 0, 4, 2))
+    }
+
     @Test func monoSelectsMono() {
         let s = status(.playing, channels: 1)
         #expect(s.monoSelected)

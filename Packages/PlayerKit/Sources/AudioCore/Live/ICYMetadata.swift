@@ -3,6 +3,16 @@ import Foundation
 /// SHOUTcast/Icecast in-band metadata (#0281): the `StreamTitle` of a metadata block. A port of RangerRadio's
 /// `streamTitle` (tracks.go) and its cases.
 public enum ICYMetadata {
+    /// A metadata block as a station sends it (#0282): the length byte (16-byte units), `StreamTitle='…';`,
+    /// NUL-padded. Fixtures build their streams with it.
+    public static func block(streamTitle: String) -> Data {
+        var meta = Data("StreamTitle='\(streamTitle)';".utf8)
+        let blocks = min((meta.count + 15) / 16, 255)
+        meta = meta.prefix(blocks * 16)
+        meta.append(Data(count: blocks * 16 - meta.count))
+        return Data([UInt8(blocks)]) + meta
+    }
+
     /// The title in a raw metadata block: UTF-8, else Windows-1252. nil when there is none, it is empty or "-".
     public static func streamTitle(_ block: Data) -> String? {
         let text = String(data: block, encoding: .utf8) ?? String(data: block, encoding: .windowsCP1252)

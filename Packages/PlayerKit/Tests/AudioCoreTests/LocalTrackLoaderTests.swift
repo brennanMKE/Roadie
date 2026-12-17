@@ -45,6 +45,20 @@ private func writeWAV(to url: URL, seconds: Double, sampleRate: Double = 44_100,
         #expect(result.skipped.map(\.reason) == ["file not found"])
     }
 
+    @Test func playlistStreamEntriesBecomeStreamTracks() async throws {
+        let dir = try makeTempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try writeWAV(to: dir.appending(path: "a.wav"), seconds: 0.2)
+        let list = dir.appending(path: "list.pls")
+        try Data("[playlist]\nFile1=a.wav\nFile2=http://radio.example/live\nTitle2=Radio Example\nLength2=-1\nNumberOfEntries=2\n".utf8)
+            .write(to: list)
+
+        let result = await LocalTrackLoader.load([list])
+        #expect(result.tracks.map(\.title) == ["a", "Radio Example"])
+        #expect(result.tracks.last?.source == .stream(URL(string: "http://radio.example/live")!))
+        #expect(result.skipped.isEmpty)
+    }
+
     @Test func playlistEntriesKeepInputPosition() async throws {
         let dir = try makeTempDir()
         defer { try? FileManager.default.removeItem(at: dir) }

@@ -113,7 +113,16 @@ enum AXID {
         }
         static let alwaysPresent = [scrollbar, scrollUp, scrollDown, runningTime, miniTime] + Transport.all
             + Menu.buttons
+        /// Playlist › Add URL…'s stream sheet on the local queue (#0282).
+        enum AddURL {
+            static let url = "pl.addURL.url"
+            static let name = "pl.addURL.name"
+            static let add = "pl.addURL.add"
+            static let cancel = "pl.addURL.cancel"
+            static let all = [url, name, add, cancel]
+        }
         static let all = alwaysPresent + [resize, visualizer, titleShade, titleClose] + Menu.entries.values.map { $0.id }.sorted()
+            + AddURL.all
     }
 
     enum Shade {

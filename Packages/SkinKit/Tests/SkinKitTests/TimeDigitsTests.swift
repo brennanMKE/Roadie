@@ -14,6 +14,9 @@ struct TimeDigitsTests {
     @Test func remainingNeverNegative() {
         #expect(TimeDigits.shown(mode: .remaining, elapsed: 201, duration: 200) == digits(0, 0, 0, 0))
     }
+    @Test func remainingWithoutDurationShowsElapsed() {
+        #expect(TimeDigits.shown(mode: .remaining, elapsed: 42.5, duration: 0) == digits(0, 0, 4, 2))
+    }
     @Test func clampsAtNinetyNineMinutes() { #expect(TimeDigits(seconds: 6000) == digits(9, 9, 5, 9)) }
     @Test func blankHasNoDigits() {
         let blank = TimeDigits.blank

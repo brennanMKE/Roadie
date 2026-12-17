@@ -92,7 +92,9 @@ targets:
         SUFeedURL: $(ROADIE_FEED_URL)
         SUPublicEDKey: $(ROADIE_PUBLIC_ED_KEY)
         NSAppTransportSecurity:
-          NSAllowsLocalNetworking: true
+          # #0282: Internet radio stations are often plain http. Arbitrary loads also cover .local names, unqualified
+          # names and IPs, so NSAllowsLocalNetworking is gone (ATS ignores arbitrary loads while it is present).
+          NSAllowsArbitraryLoads: true
           # #0172: Tailscale MagicDNS names over plain http/ws; WireGuard encrypts tailnet traffic.
           NSExceptionDomains:
             "ts.net":

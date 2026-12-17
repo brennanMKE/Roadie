@@ -52,8 +52,10 @@ extension VisualizationModel {
     }
 
     /// The local queue entry, else the snapshot's item (a Music Assistant id), else the title alone (#0248): a
-    /// metadata refresh of the same item, such as a late artist, keeps it.
+    /// metadata refresh of the same item, such as a late artist, keeps it. A live stream's entry adds its StreamTitle,
+    /// so each new song shows the title (#0282).
     static func trackIdentity(nowPlaying: NowPlaying, current: Track?) -> String? {
+        if let current, current.source.isStream { return "queue:\(current.id)|\(nowPlaying.title ?? "")" }
         if let current { return "queue:\(current.id)" }
         if let item = nowPlaying.item { return "item:\(item)" }
         guard let title = nowPlaying.title, !title.isEmpty else { return nil }

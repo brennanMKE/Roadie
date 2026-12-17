@@ -65,6 +65,12 @@ struct PlaylistView: View {
                 if let playlist { model.loadPlaylist(playlist) }
             }
         }
+        .sheet(isPresented: Bindable(model).isAddingURL) {
+            AddURLSheet { url, name in
+                model.isAddingURL = false
+                if let url { model.addStream(urlText: url, name: name) }
+            }
+        }
     }
 }
 

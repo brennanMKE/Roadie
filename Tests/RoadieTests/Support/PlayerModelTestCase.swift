@@ -64,6 +64,7 @@ class PlayerModelTestCase: XCTestCase {
         configuration.museum = .fixtures(skinsFolder: data.appending(path: "MuseumSkins", directoryHint: .isDirectory))
         configuration.discovery = false
         configuration.externalOpens = .record
+        configuration.radio = .offline
         return configuration
     }
 

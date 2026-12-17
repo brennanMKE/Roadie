@@ -630,6 +630,27 @@ final class VisualizationUITests: RoadieUITestCase {
         XCTAssertTrue(rows.contains { $0.contains(title) }, "song title \"\(label)\", queue \(rows)")
     }
 
+    /// A live stream's new StreamTitle shows the song title (#0282). The fixture station changes title every 2 s.
+    func testMilkDropShowsTheStreamTitle() {
+        let audio = music("Tone Artist/Tone Album/01 Tone A.mp3")
+        launchPlain(extra: ["-RoadieRadio", "fixture", "-RoadieRadioAudio", audio])
+        if !(roadie.probe?.queue.isEmpty ?? true) { clickMenuBar("Playlist", "Clear Playlist") }
+        clickMenuBar("Playlist", "Add URL…")
+        let field = roadie.element(AXID.PL.AddURL.url)
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "the stream sheet never opened")
+        field.click()
+        field.typeText("http://radio.example/live")
+        roadie.click(roadie.element(AXID.PL.AddURL.add))
+        roadie.waitForPlaying()
+        roadie.app.typeKey("k", modifierFlags: [.command, .shift])
+        XCTAssertTrue(vis.window.waitForExistence(timeout: 5), "vis.window never appeared")
+        XCTAssertTrue(
+            roadie.wait(timeout: 10) { (self.vis.probe?.songTitleShows ?? 0) >= 1 }, "no title show: \(roadie.probeJSON)")
+        XCTAssertTrue(
+            roadie.wait(timeout: 5) { self.songTitle.exists && self.songTitle.label.contains("Roadie Test - Song") },
+            "song title: \(songTitle.exists ? songTitle.label : "none"), probe \(roadie.probeJSON)")
+    }
+
     func testTShowsTheSongTitle() {
         openKeyWindow()
         roadie.app.typeKey("t", modifierFlags: [])

@@ -213,14 +213,19 @@ final class PlaylistUITests: RoadieUITestCase {
         XCTAssertTrue(roadie.wait { !shade.exists && roadie.element(AXID.PL.scrollbar).exists }, "⌃⌘P didn't unshade")
     }
 
-    /// ADD › Add URL adds a radio station only with a radio-capable source (#0147); the folder library has none, so on
-    /// the local queue it does nothing (the plan's URL sheet doesn't exist; see #0203 `## Fix`).
+    /// ADD › URL on the local queue opens the stream sheet (#0282): Add stays disabled for text that isn't a URL, and
+    /// Cancel closes the sheet with the queue unchanged. With a Music Assistant queue it adds a server radio (#0147).
     func testAddURL() {
         launchQueue()
         roadie.playlist.menu(AXID.PL.Menu.add, "pl.menu.add.url")
-        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        let field = roadie.element(AXID.PL.AddURL.url)
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "the stream sheet never opened")
+        field.click()
+        field.typeText("not a url")
+        XCTAssertFalse(roadie.element(AXID.PL.AddURL.add).isEnabled, "Add is enabled for \"not a url\"")
+        roadie.click(roadie.element(AXID.PL.AddURL.cancel))
+        XCTAssertTrue(roadie.wait { !field.exists }, "Cancel didn't close the sheet")
         XCTAssertEqual(queue.count, Self.fixtureCount)
-        XCTAssertFalse(roadie.element(AXID.PL.Menu.entries["PLAYLIST_ADD_URL"]!.id).exists, "the menu stayed open")
         XCTAssertNotEqual(roadie.probe?.state, "loading")
     }
 

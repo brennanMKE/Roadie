@@ -60,7 +60,7 @@ struct TestProbe: Codable, Equatable {
     private enum CodingKeys: String, CodingKey {
         case output, feed, state, currentIndex, queue, notice, lastExternalOpen, tokenStore, maRequests, skin, skinFiles
         case visualization, panelRequests, alwaysOnTop, doubleSize, shuffle, repeatAll, timeMode, sendspinEnabled,
-            firstRunVersion, maResolutions, jump, eq, mainVisualizer, playlistVisualizer
+            firstRunVersion, maResolutions, jump, eq, mainVisualizer, playlistVisualizer, live
     }
 
     /// The open and save panels a UI test asked for (#0202): `openFiles replace=true`, `saveEQF`, … in order.
@@ -104,6 +104,17 @@ struct TestProbe: Codable, Equatable {
 
     /// The playlist editor's display (#0264); nil outside UI-test mode.
     var playlistVisualizer: PlaylistVisProbe? = nil
+
+    /// The live stream (#0282); nil outside UI-test mode. `opens` counts the fixture station's connections.
+    var live: LiveProbe? = nil
+
+    struct LiveProbe: Codable, Equatable {
+        var isLive: Bool
+        var buffering: Bool
+        var streamTitle: String?
+        var kbps: Int?
+        var opens: Int
+    }
 
     struct PlaylistVisProbe: Codable, Equatable {
         var active: Bool
@@ -160,6 +171,7 @@ struct TestProbe: Codable, Equatable {
         try c.encode(eq, forKey: .eq)
         try c.encode(mainVisualizer, forKey: .mainVisualizer)
         try c.encode(playlistVisualizer, forKey: .playlistVisualizer)
+        try c.encode(live, forKey: .live)
     }
 
     var json: String {
@@ -215,7 +227,19 @@ extension PlayerModel {
             playlistVisualizer: configuration.isUITest
                 ? TestProbe.PlaylistVisProbe(
                     active: visualizer.playlistDisplayActive, framesDrawn: visualizer.playlistFramesDrawn)
-                : nil)
+                : nil,
+            live: configuration.isUITest ? liveProbe : nil)
+    }
+
+    private var liveProbe: TestProbe.LiveProbe {
+        #if DEBUG
+        let opens = fixtureRadio?.opens ?? 0
+        #else
+        let opens = 0
+        #endif
+        return TestProbe.LiveProbe(
+            isLive: player.isLive, buffering: player.isBuffering, streamTitle: player.liveMetadata?.streamTitle,
+            kbps: player.liveMetadata?.bitrateKbps, opens: opens)
     }
 
     /// The suite's persisted value: a read through `defaults` would return the `-firstRunVersion` argument instead.

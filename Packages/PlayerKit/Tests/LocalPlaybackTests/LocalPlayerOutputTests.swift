@@ -34,6 +34,31 @@ struct LocalPlayerOutputTests {
         #expect(first.output == OutputDevice.thisMacID)
     }
 
+    @Test func liveTitlesPutTheStationInTheArtist() {
+        let stream = Track.stream(URL(string: "http://radio.example/live")!, title: "Station")
+        let titled = LocalPlayerOutput.titles(for: stream, streamTitle: "Artist - Song")
+        #expect(titled.title == "Artist - Song")
+        #expect(titled.artist == "Station")
+        let untitled = LocalPlayerOutput.titles(for: stream, streamTitle: nil)
+        #expect(untitled.title == "Station")
+        #expect(untitled.artist == nil)
+        let file = Track(title: "T", artist: "A", duration: 3, source: .file(URL(fileURLWithPath: "/x.mp3")))
+        let fileTitles = LocalPlayerOutput.titles(for: file, streamTitle: "ignored")
+        #expect(fileTitles.title == "T")
+        #expect(fileTitles.artist == "A")
+    }
+
+    @Test func queuedStreamSnapshotHasNoDuration() {
+        let player = Player()
+        let output = LocalPlayerOutput(player: player)
+        let stream = Track.stream(URL(string: "http://radio.example/live")!, title: "Station")
+        #expect(player.restoreQueue([stream], currentIndex: 0, repeatMode: .off, isShuffled: false))
+        let snapshot = output.snapshot()
+        #expect(snapshot.title == "Station")
+        #expect(snapshot.artist == nil)
+        #expect(snapshot.duration == nil)
+    }
+
     @Test func replacePlaysTheStartIndexAndCarriesTheMediaID() async throws {
         let player = Player()
         let output = LocalPlayerOutput(player: player)

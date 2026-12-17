@@ -1,3 +1,4 @@
+import AudioCore
 import FolderBackendKit
 import Foundation
 import LocalPlayback
@@ -23,11 +24,20 @@ struct RoadieConfiguration: @unchecked Sendable {
 
     enum ExternalOpenMode: Sendable, Equatable { case workspace, record }
 
+    /// Where Internet radio streams come from (#0282): real stations, none (opening fails at once), or the Debug
+    /// fixture station looping a local mp3. Tests never reach the network.
+    enum RadioMode: Sendable, Equatable {
+        case live
+        case offline
+        case fixture(audio: URL)
+    }
+
     /// nil: the real Application Support / Caches paths.
     var dataDirectory: URL? = nil
     var defaults: UserDefaults = .standard
     var musicAssistant: MusicAssistantMode = .live
     var museum: MuseumMode = .live
+    var radio: RadioMode = .live
     /// Bonjour, Wi-Fi name, network events, wake notifications.
     var discovery = true
     var externalOpens: ExternalOpenMode = .workspace
@@ -100,6 +110,8 @@ struct RoadieConfiguration: @unchecked Sendable {
         static let seedSkins = "RoadieSeedSkins"
         static let seedSkinsOmit = "RoadieSeedSkinsOmit"
         static let radioStations = "RoadieRadioStations"
+        static let radio = "RoadieRadio"
+        static let radioAudio = "RoadieRadioAudio"
         static let visRenderer = "RoadieVisRenderer"
         static let visSeed = "RoadieVisSeed"
         static let visAutoAdvance = "RoadieVisAutoAdvance"
@@ -158,6 +170,7 @@ struct RoadieConfiguration: @unchecked Sendable {
         if arguments.object(forKey: Argument.volume) != nil {
             configuration.launchVolume = min(max(Float(arguments.integer(forKey: Argument.volume)) / 100, 0), 1)
         }
+        configuration.radio = radioMode(arguments: arguments)
         configuration.readVisualizationArguments(arguments)
         if arguments.object(forKey: Argument.vanishingFile) != nil {
             configuration.vanishingOpenFile = arguments.integer(forKey: Argument.vanishingFile)
@@ -235,7 +248,28 @@ struct RoadieConfiguration: @unchecked Sendable {
         configuration.museum = .fixtures(skinsFolder: data.appending(path: "MuseumSkins", directoryHint: .isDirectory))
         configuration.discovery = false
         configuration.externalOpens = .record
+        configuration.radio = .offline
         return configuration
+    }
+
+    /// UI-test mode: the fixture station with `-RoadieRadio fixture -RoadieRadioAudio <mp3>`, else offline.
+    static func radioMode(arguments: UserDefaults) -> RadioMode {
+        guard arguments.string(forKey: Argument.radio) == "fixture",
+              let audio = arguments.string(forKey: Argument.radioAudio), !audio.isEmpty else { return .offline }
+        return .fixture(audio: URL(fileURLWithPath: audio))
+    }
+
+    /// The opener `Player` connects to stations with.
+    func liveSourceOpener() -> any LiveSourceOpening {
+        switch radio {
+        case .live: return HTTPLiveSourceOpener()
+        #if DEBUG
+        case .offline: return OfflineLiveSourceOpener()
+        case .fixture(let audio): return FixtureLiveSourceOpener(audio: audio)
+        #else
+        case .offline, .fixture: return HTTPLiveSourceOpener()
+        #endif
+        }
     }
 
     /// false only when the model may use the real Keychain and the user's defaults: Music Assistant `.live` (Keychain

@@ -39,4 +39,28 @@ struct TrackInfoTests {
         let info = TrackInfo(title: "Long", artist: "Band", duration: 3725)
         #expect(value(info, "Duration") == "1:02:05")
     }
+
+    @Test func rowsForALiveStream() {
+        let track = Track.stream(URL(string: "http://radio.example/live")!, title: "Radio Example")
+        let live = LiveMetadata(stationName: "Radio", streamTitle: "A - B", bitrateKbps: 128, genre: "Jazz", codec: "MP3")
+        let info = TrackInfo(track: track, format: PlaybackFormat(sampleRate: 44100, channels: 2), live: live)
+        #expect(info.rows.map(\.label) == ["Station", "URL", "Title", "Format", "Bitrate", "Sample rate", "Channels", "Genre"])
+        #expect(value(info, "Station") == "Radio Example")
+        #expect(value(info, "URL") == "http://radio.example/live")
+        #expect(value(info, "Title") == "A - B")
+        #expect(value(info, "Format") == "MP3")
+        #expect(value(info, "Bitrate") == "128 kbps")
+        #expect(value(info, "Sample rate") == "44.1 kHz")
+        #expect(value(info, "Channels") == "Stereo")
+        #expect(value(info, "Genre") == "Jazz")
+    }
+
+    @Test func liveStreamWithoutMetadataShowsDashes() {
+        let track = Track.stream(URL(string: "http://radio.example/live")!, title: "Radio Example")
+        let info = TrackInfo(track: track, format: nil)
+        #expect(value(info, "Title") == "—")
+        #expect(value(info, "Format") == "Stream")
+        #expect(value(info, "Bitrate") == "—")
+        #expect(value(info, "Genre") == "—")
+    }
 }

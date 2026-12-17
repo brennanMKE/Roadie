@@ -197,8 +197,8 @@ than showing the wrong server's music.
 
 ## macOS networking
 
-The keys are set in `project.yml` (`NSAppTransportSecurity.NSAllowsLocalNetworking`,
-`NSLocalNetworkUsageDescription`) and checked on every VM run by `scripts/check-info-plist.sh`.
+The keys are set in `project.yml` (`NSAppTransportSecurity.NSAllowsArbitraryLoads` since #0282, which replaced
+`NSAllowsLocalNetworking`; `NSLocalNetworkUsageDescription`) and checked on every VM run by `scripts/check-info-plist.sh`.
 The connections themselves are checked by hand on the host; the results are in the table below
 and are `pending` until they are recorded.
 

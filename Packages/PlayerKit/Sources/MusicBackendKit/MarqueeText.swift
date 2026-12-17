@@ -30,9 +30,11 @@ public enum MarqueeText {
     }
 
     /// idle with no title; buffering while a backend track (one with an `item`) is loading; else the track text.
-    /// Local files open in milliseconds and have no `item`, so they never say buffering.
-    public static func display(_ nowPlaying: NowPlaying, number: Int?) -> String {
+    /// Local files open in milliseconds and have no `item`, so they never say buffering. A live stream that is
+    /// stalled or connecting passes `isBuffering` (#0282).
+    public static func display(_ nowPlaying: NowPlaying, number: Int?, isBuffering: Bool = false) -> String {
         guard let title = nowPlaying.title else { return idle }
+        if isBuffering { return buffering }
         if nowPlaying.state == .loading, nowPlaying.item != nil { return buffering }
         return track(artist: nowPlaying.artist, title: title, duration: nowPlaying.duration, number: number)
     }

@@ -53,6 +53,37 @@ final class PlaylistCommandTests: PlayerModelTestCase {
         XCTAssertFalse(PlaylistMenu.item(.clearPlaylist, state).isEnabled)
     }
 
+    /// Add URL… on the local queue opens the stream sheet, opening a closed playlist window first (#0282).
+    func testAddURLOnTheLocalQueueOpensTheSheet() throws {
+        let model = try makeModel()
+        if model.isPlaylistWindowOpen { model.setPlaylistWindowOpen(false) }
+        XCTAssertTrue(model.playlistMenuState.canAddURL)
+        XCTAssertFalse(model.isAddingURL)
+        model.perform(PlaylistCommand.addURL)
+        XCTAssertTrue(model.isAddingURL)
+        XCTAssertTrue(model.isPlaylistWindowOpen)
+    }
+
+    func testAddStreamAppendsAStreamTrack() throws {
+        let model = try makeModel()
+        restoreThreeTracks(model)
+        model.addStream(urlText: "http://radio.example/live", name: "")
+        let tracks = model.player.queue.tracks
+        XCTAssertEqual(tracks.count, 4)
+        XCTAssertEqual(tracks.last?.source, .stream(URL(string: "http://radio.example/live")!))
+        XCTAssertEqual(tracks.last?.title, "radio.example")
+        XCTAssertEqual(model.player.state, .stopped)
+    }
+
+    func testAddStreamIsRefusedOnASpeaker() async throws {
+        let model = try makeModel(scenario: .queueLoaded)
+        try await selectSpeakerWithQueue(model)
+        let before = model.player.queue.tracks
+        model.addStream(urlText: "http://radio.example/live", name: "Radio")
+        XCTAssertEqual(model.player.queue.tracks, before)
+        XCTAssertNotNil(model.notice)
+    }
+
     func testStateOnAMusicAssistantQueue() async throws {
         let model = try makeModel(scenario: .queueLoaded)
         try await selectSpeakerWithQueue(model)

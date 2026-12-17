@@ -8,6 +8,15 @@ public enum LiveCodecHint: Equatable, Sendable {
     /// Unknown: `AudioFileStream` guesses from the bytes.
     case sniff
 
+    /// "MP3" / "AAC" for File Info; nil when unknown (#0282).
+    public var displayName: String? {
+        switch self {
+        case .mp3: "MP3"
+        case .adts: "AAC"
+        case .sniff: nil
+        }
+    }
+
     public var fileTypeID: AudioFileTypeID {
         switch self {
         case .mp3: kAudioFileMP3Type

@@ -54,6 +54,11 @@ public struct Track: Identifiable, Hashable, Sendable {
 }
 
 extension Track {
+    /// An Internet radio stream track (#0282): no artist, no duration.
+    public static func stream(_ url: URL, title: String) -> Track {
+        Track(title: title, artist: "", duration: 0, source: .stream(url))
+    }
+
     /// Minimal local-file constructor: title is the file name, artist is empty, and
     /// duration / sample rate / channels come from `AVAudioFile`.
     public static func file(at url: URL) throws -> Track {

@@ -103,6 +103,16 @@ final class PlaylistModelTests: XCTestCase {
         XCTAssertEqual(rows.map(\.position), [0, 1, 2, 3, 4])
     }
 
+    /// A live stream's row has a blank duration and shows its station name (#0282).
+    func testStreamRowHasNoDuration() {
+        let stream = Track.stream(URL(string: "http://radio.example/live")!, title: "radio.example")
+        player.restoreQueue(makeTracks(1) + [stream], currentIndex: 0, repeatMode: .off, isShuffled: false)
+        let rows = model.rows
+        XCTAssertEqual(rows.count, 2)
+        XCTAssertEqual(rows.last?.name, "radio.example")
+        XCTAssertEqual(rows.last?.duration, "")
+    }
+
     // MARK: Playing a row (#0187)
 
     func testPlayRowLocalSelectsTheRow() {

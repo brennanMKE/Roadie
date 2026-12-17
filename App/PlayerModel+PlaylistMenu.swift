@@ -1,3 +1,4 @@
+import Foundation
 import AudioCore
 import LibraryBrowser
 import MusicBackendKit
@@ -16,8 +17,26 @@ extension PlayerModel {
             libraryHasPlaylists: canLoadLibraryPlaylist)
         return PlaylistMenuState(
             hasRows: !tracks.isEmpty, hasSelection: tracks.contains { playlist.selection.contains($0) },
-            isRemote: playlist.remote != nil, canAddURL: library.sections.contains(.radio),
+            isRemote: playlist.remote != nil, canAddURL: addURLTarget != nil,
             hasFileInfo: playlist.fileInfoTrack != nil, canSave: canSaveQueue, canLoad: !loads.isEmpty)
+    }
+
+    enum AddURLTarget: Equatable { case localStream, musicAssistantRadio }
+
+    /// Where Add URL… goes: a stream on the local queue, else a Music Assistant radio station, else nowhere.
+    var addURLTarget: AddURLTarget? {
+        if playsLocalQueue { return .localStream }
+        return library.sections.contains(.radio) ? .musicAssistantRadio : nil
+    }
+
+    /// The stream sheet's Add (#0282): queues a stream track on This Mac; refused while a speaker is selected.
+    func addStream(urlText: String, name: String) {
+        guard let input = RadioURLInput.parse(urlText, name: name), let url = URL(string: input.url) else { return }
+        if let text = LocalPlaybackGate.refusal(forLocalFilesOn: outputSelection) {
+            post(StatusNotice(text: text))
+            return
+        }
+        queueLocalTracks([Track.stream(url, title: input.name)], replace: false, at: nil)
     }
 
     func perform(_ command: PlaylistCommand) {
@@ -25,12 +44,18 @@ extension PlayerModel {
         switch command {
         case .addFile: openFiles(replace: false)
         case .addFolder: openFolder()
-        // With a radio-capable source (Music Assistant), Add URL adds a radio station (#0147); otherwise nothing.
+        // On the local queue Add URL opens the stream sheet (#0282); with a radio-capable source (Music Assistant) it
+        // adds a server radio station (#0147); otherwise nothing.
         case .addURL:
-            if library.sections.contains(.radio) {
+            switch addURLTarget {
+            case .localStream:
+                if !isPlaylistWindowOpen { setPlaylistWindowOpen(true) }
+                isAddingURL = true
+            case .musicAssistantRadio:
                 library.section = .radio
                 library.isAddingRadio = true
                 openWindowAction?(id: "library")
+            case nil: break
             }
         case .removeSelected: playlist.removeSelected()
         case .crop: playlist.crop()

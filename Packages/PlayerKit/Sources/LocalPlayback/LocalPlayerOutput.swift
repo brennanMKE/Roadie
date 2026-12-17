@@ -119,8 +119,16 @@ public final class LocalPlayerOutput {
         }
     }
 
+    /// Title and artist for the marquee: a stream shows its StreamTitle with the station as the artist, or the station
+    /// alone until a title arrives (#0282).
+    public nonisolated static func titles(for track: Track, streamTitle: String?) -> (title: String, artist: String?) {
+        guard track.source.isStream else { return (track.title, track.artist) }
+        return (streamTitle ?? track.title, streamTitle == nil ? nil : track.title)
+    }
+
     public func snapshot(at date: Date = Date()) -> NowPlaying {
         let current = player.queue.current
+        let titles = current.map { Self.titles(for: $0, streamTitle: player.liveMetadata?.streamTitle) }
         let state: NowPlaying.State = switch player.state {
         case .stopped: .stopped
         case .loading: .loading
@@ -131,10 +139,10 @@ public final class LocalPlayerOutput {
             output: Self.device.id,
             state: state,
             item: current.flatMap { ids[$0.id] },
-            title: current?.title,
-            artist: current?.artist,
+            title: titles?.title,
+            artist: titles?.artist,
             album: current?.album,
-            duration: current?.duration,
+            duration: current?.source.isStream == true ? nil : current?.duration,
             elapsed: player.currentTime,
             updatedAt: date,
             volume: player.volume)

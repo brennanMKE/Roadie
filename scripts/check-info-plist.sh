@@ -17,14 +17,14 @@ absent() { if get "$1" >/dev/null; then print -u2 -r -- "!! $1 must be absent"; 
            print -r -- "$1 absent (ok)"; }
 
 # -expect bool fails if the value was emitted as a string (ATS would ignore "true").
-plutil -extract NSAppTransportSecurity.NSAllowsLocalNetworking raw -expect bool -o - "$P" >/dev/null
-expect NSAppTransportSecurity.NSAllowsLocalNetworking true
-# ATS is the local-network exemption (#0063) plus exactly one exception domain, ts.net with subdomains and insecure
-# HTTP loads (#0172): plain http/ws works for .local names, unqualified names, IP addresses and Tailscale MagicDNS
-# *.ts.net names; every other server must use https/wss. Arbitrary loads would widen that (and NSAllowsArbitraryLoads
-# is ignored next to NSAllowsLocalNetworking anyway). plutil can't address the "ts.net" key (the dot splits the key
-# path), so compare the whole dictionary as JSON; that also checks the values are booleans, not strings.
-absent NSAppTransportSecurity.NSAllowsArbitraryLoads
+plutil -extract NSAppTransportSecurity.NSAllowsArbitraryLoads raw -expect bool -o - "$P" >/dev/null
+expect NSAppTransportSecurity.NSAllowsArbitraryLoads true
+# ATS allows arbitrary loads (#0282, question 1 of #0280): Internet radio stations are often plain http. That covers
+# .local names, unqualified names and IPs too, so NSAllowsLocalNetworking (#0063) must be absent: ATS ignores
+# NSAllowsArbitraryLoads while it is present. The ts.net exception domain (#0172) stays as it was. plutil can't
+# address the "ts.net" key (the dot splits the key path), so compare the whole dictionary as JSON; that also checks
+# the values are booleans, not strings.
+absent NSAppTransportSecurity.NSAllowsLocalNetworking
 absent NSAppTransportSecurity.NSAllowsArbitraryLoadsInWebContent
 absent NSAppTransportSecurity.NSAllowsArbitraryLoadsForMedia
 ex="$(plutil -extract NSAppTransportSecurity.NSExceptionDomains json -o - "$P" 2>/dev/null || true)"

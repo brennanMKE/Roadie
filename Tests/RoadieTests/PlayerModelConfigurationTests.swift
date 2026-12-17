@@ -210,6 +210,31 @@ final class PlayerModelConfigurationTests: XCTestCase {
         XCTAssertFalse(normal.isUITest)
     }
 
+    /// `-RoadieRadio fixture` with `-RoadieRadioAudio` picks the fixture station; UI-test mode without them is offline;
+    /// a normal launch is live (#0282).
+    func testRadioArgumentsPickTheFixtureOpener() throws {
+        let data = try makeFolder()
+        let arguments = makeDefaults()
+        arguments.set("1", forKey: "RoadieUITest")
+        arguments.set(data.path, forKey: "RoadieDataDir")
+        arguments.set("fixture", forKey: "RoadieRadio")
+        arguments.set("/tmp/tone.mp3", forKey: "RoadieRadioAudio")
+        let fixture = RoadieConfiguration.fromProcess(arguments: arguments, hostedTestRun: false)
+        XCTAssertEqual(fixture.radio, .fixture(audio: URL(fileURLWithPath: "/tmp/tone.mp3")))
+        XCTAssertTrue(fixture.liveSourceOpener() is FixtureLiveSourceOpener)
+
+        let plain = makeDefaults()
+        plain.set("1", forKey: "RoadieUITest")
+        plain.set(data.path, forKey: "RoadieDataDir")
+        plain.set("fixture", forKey: "RoadieRadio")
+        let offline = RoadieConfiguration.fromProcess(arguments: plain, hostedTestRun: false)
+        XCTAssertEqual(offline.radio, .offline)
+        XCTAssertTrue(offline.liveSourceOpener() is OfflineLiveSourceOpener)
+
+        let normal = RoadieConfiguration.fromProcess(arguments: makeDefaults(), hostedTestRun: false)
+        XCTAssertEqual(normal.radio, .live)
+    }
+
     func testRadioStationsArgumentSeedsTheDataDirectory() throws {
         let data = try makeFolder()
         let fixtureFolder = try makeFolder()

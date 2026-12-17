@@ -14,6 +14,10 @@ public enum NowPlayingInfoBuilder {
             MPNowPlayingInfoPropertyDefaultPlaybackRate: 1.0,
             MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.audio.rawValue,
         ]
+        if snapshot.isLiveStream {
+            info[MPMediaItemPropertyPlaybackDuration] = nil
+            info[MPNowPlayingInfoPropertyIsLiveStream] = true
+        }
         if let album = snapshot.album {
             info[MPMediaItemPropertyAlbumTitle] = album
         }

@@ -10,7 +10,7 @@ import Testing
         MPMediaItemPropertyTitle, MPMediaItemPropertyArtist, MPMediaItemPropertyAlbumTitle,
         MPMediaItemPropertyPlaybackDuration, MPNowPlayingInfoPropertyElapsedPlaybackTime,
         MPNowPlayingInfoPropertyPlaybackRate, MPNowPlayingInfoPropertyDefaultPlaybackRate,
-        MPNowPlayingInfoPropertyMediaType,
+        MPNowPlayingInfoPropertyMediaType, MPNowPlayingInfoPropertyIsLiveStream,
     ]
 
     func snapshot(
@@ -48,6 +48,31 @@ import Testing
         let info = NowPlayingInfoBuilder.info(for: snapshot(state: .playing))
         #expect(Set(info.keys).isSubset(of: Self.allowedKeys))
         #expect(info[MPNowPlayingInfoPropertyPlaybackProgress] == nil)
+        let live = NowPlayingSnapshot(title: "Song", artist: "Station", duration: 0, elapsed: 3, state: .playing,
+                                      isLiveStream: true)
+        #expect(Set(NowPlayingInfoBuilder.info(for: live).keys).isSubset(of: Self.allowedKeys))
+    }
+
+    @Test func liveStreamIsFlaggedWithoutDuration() {
+        let live = NowPlayingSnapshot(title: "Song", artist: "Station", duration: 0, elapsed: 3, state: .playing,
+                                      isLiveStream: true)
+        let info = NowPlayingInfoBuilder.info(for: live)
+        #expect(info[MPNowPlayingInfoPropertyIsLiveStream] as? Bool == true)
+        #expect(info[MPMediaItemPropertyPlaybackDuration] == nil)
+        #expect(NowPlayingInfoBuilder.info(for: snapshot(state: .playing))[MPNowPlayingInfoPropertyIsLiveStream] == nil)
+    }
+
+    @Test func liveSnapshotUsesTheStreamTitleAndStation() {
+        let track = Track.stream(URL(string: "http://radio.example/live")!, title: "Station")
+        let titled = NowPlayingSnapshot.forTrack(
+            track, liveMetadata: LiveMetadata(streamTitle: "Artist - Song"), elapsed: 4, state: .playing)
+        #expect(titled.title == "Artist - Song")
+        #expect(titled.artist == "Station")
+        #expect(titled.isLiveStream)
+        #expect(titled.duration == 0)
+        let untitled = NowPlayingSnapshot.forTrack(track, liveMetadata: nil, elapsed: 0, state: .loading)
+        #expect(untitled.title == "Station")
+        #expect(untitled.artist == "")
     }
 }
 

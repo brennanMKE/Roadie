@@ -185,6 +185,8 @@ final class PlayerModel {
     private(set) var isEQWindowShaded = false
     /// LIST › Load on a Music Assistant queue shows the playlist picker sheet (#0146).
     var isPickingPlaylist = false
+    /// Playlist › Add URL… on the local queue shows the stream sheet (#0282).
+    var isAddingURL = false
     private(set) var isPlaylistWindowShaded = false
     /// The main window's size in skin pixels in its current mode.
     var mainWindowSkinSize: CGSize { isMainWindowShaded ? MainWindowLayout.shadeSize : MainWindowLayout.size }
@@ -225,7 +227,8 @@ final class PlayerModel {
         if let notice { return notice.text }
         if let marqueeOverride { return marqueeOverride }
         let number = playsLocalQueue ? player.queue.currentIndex.map { $0 + 1 } : nil
-        return MarqueeText.display(nowPlaying, number: number)
+        let isBuffering = playsLocalQueue && player.isLive && (player.isBuffering || player.state == .loading)
+        return MarqueeText.display(nowPlaying, number: number, isBuffering: isBuffering)
     }
 
     /// What the no-skin placeholder says: an active notice, else the skin error, else the prompt.
@@ -278,7 +281,9 @@ final class PlayerModel {
     /// The current track for the File Info panel. Other outputs only report the `NowPlaying` snapshot.
     var currentTrackInfo: TrackInfo? {
         if playsLocalQueue {
-            return player.queue.current.map { TrackInfo(track: $0, format: player.currentFormat) }
+            return player.queue.current.map {
+                TrackInfo(track: $0, format: player.currentFormat, live: player.liveMetadata)
+            }
         }
         guard let title = nowPlaying.title else { return nil }
         return TrackInfo(
@@ -295,8 +300,9 @@ final class PlayerModel {
 
     /// The playlist's MISC › File Info: the given track (local queue), same panel as the clutter bar's I button.
     func showFileInfo(for track: Track) {
-        let format = player.queue.current?.id == track.id ? player.currentFormat : nil
-        FileInfoPanel.shared.show(TrackInfo(track: track, format: format))
+        let isCurrent = player.queue.current?.id == track.id
+        FileInfoPanel.shared.show(TrackInfo(
+            track: track, format: isCurrent ? player.currentFormat : nil, live: isCurrent ? player.liveMetadata : nil))
     }
 
     /// Winamp's Generate HTML Playlist: writes the page to the temporary directory and opens it in the browser.
@@ -348,13 +354,17 @@ final class PlayerModel {
             transport: transport, timeMode: timeMode,
             elapsed: isLocal ? player.currentTime : nowPlaying.elapsed(at: now),
             duration: nowPlaying.duration ?? track?.duration ?? 0,
-            bitrateKbps: track?.bitrate,
+            bitrateKbps: (isLocal ? player.liveMetadata?.bitrateKbps : nil) ?? track?.bitrate,
             sampleRate: (isThisMac ? player.currentFormat?.sampleRate : nil) ?? track?.sampleRate,
             channels: (isThisMac ? player.currentFormat?.channels : nil) ?? track?.channels)
     }
 
     /// What this model is wired to (#0194): the real Keychain, network and disk, or a test configuration's stubs.
     @ObservationIgnored let configuration: RoadieConfiguration
+    #if DEBUG
+    /// The UI-test radio station, when `-RoadieRadio fixture` is set (#0282); the probe reads its open count.
+    @ObservationIgnored let fixtureRadio: FixtureLiveSourceOpener?
+    #endif
     /// Every defaults read and write of the model goes here (`configuration.defaults`). Every scene and hosting root sets
     /// `.defaultAppStorage(defaults)`, so `@AppStorage` reads and writes the same store (`.standard` on a live launch).
     var defaults: UserDefaults { configuration.defaults }
@@ -434,7 +444,11 @@ final class PlayerModel {
             defaults: defaults, databaseURL: configuration.skinsDatabaseURL,
             defaultFolderURL: configuration.defaultSkinsFolder)
         skinThumbnails = SkinThumbnailCache(directory: configuration.thumbnailsDirectory)
-        let stack = LocalPlaybackStack.standard()
+        let liveSources = configuration.liveSourceOpener()
+        #if DEBUG
+        fixtureRadio = liveSources as? FixtureLiveSourceOpener
+        #endif
+        let stack = LocalPlaybackStack.standard(liveSources: liveSources)
         player = stack.player
         playlist = PlaylistModel(player: stack.player, defaults: defaults)
         shortcuts = ShortcutsStore(defaults: defaults)
@@ -1392,23 +1406,29 @@ final class PlayerModel {
                 return
             }
             if let skipped = StatusNotice.skipped(result) { post(skipped) } else { clearNotice() }
-            guard !result.tracks.isEmpty else { return }
-            // Local files take This Mac back from Music Assistant; AudioCore then preempts the stream.
-            applyFeed(.localPlayRequested)
-            stopOthers(startingOn: OutputDevice.thisMacID)
-            let wasIdle = player.state == .stopped && player.queue.tracks.isEmpty
-            if !replace, let row {
-                // The queue may have changed during the load.
-                let at = min(row, player.queue.tracks.count)
-                player.insert(result.tracks, at: at)
-                if wasIdle { player.play(at: at) }
-                return
-            }
-            if replace { player.clearQueue() }
-            let start = player.queue.tracks.count
-            player.enqueue(result.tracks)
-            if replace || wasIdle { player.play(at: start) }
+            queueLocalTracks(result.tracks, replace: replace, at: row)
         }
+    }
+
+    /// Queues tracks on This Mac: takes This Mac back, then inserts at `row`, replaces, or appends; starts playback
+    /// when replacing or when the player was idle and empty. Shared by file imports and streams (#0282).
+    func queueLocalTracks(_ tracks: [Track], replace: Bool, at row: Int?) {
+        guard !tracks.isEmpty else { return }
+        // Local files take This Mac back from Music Assistant; AudioCore then preempts the stream.
+        applyFeed(.localPlayRequested)
+        stopOthers(startingOn: OutputDevice.thisMacID)
+        let wasIdle = player.state == .stopped && player.queue.tracks.isEmpty
+        if !replace, let row {
+            // The queue may have changed during the load.
+            let at = min(row, player.queue.tracks.count)
+            player.insert(tracks, at: at)
+            if wasIdle { player.play(at: at) }
+            return
+        }
+        if replace { player.clearQueue() }
+        let start = player.queue.tracks.count
+        player.enqueue(tracks)
+        if replace || wasIdle { player.play(at: start) }
     }
 }
 

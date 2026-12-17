@@ -88,9 +88,9 @@ private func paths(_ entries: [PlaylistFile.Entry], relativeTo url: URL = listUR
         ])
     }
 
-    @Test func skipsStreamsAndResolvesNestedPlaylists() {
+    @Test func resolvesHTTPEntriesAsStreams() {
         #expect(PlaylistFile.resolve(.init(location: "http://radio.example/stream"), relativeTo: listURL)
-            == .skip(location: "http://radio.example/stream", reason: "streams are not supported"))
+            == .stream(URL(string: "http://radio.example/stream")!))
         #expect(PlaylistFile.resolve(.init(location: "other.pls"), relativeTo: listURL)
             == .file(URL(filePath: "/tmp/x/other.pls")))
     }
@@ -147,12 +147,40 @@ private func paths(_ entries: [PlaylistFile.Entry], relativeTo url: URL = listUR
     }
 
     @Test func skipsOnlySchemeURLsAsStreams() {
-        for location in ["http://r.example/s", "HTTPS://r.example/s", "mms://r.example/s", "rtsp://r.example/s", "icy://r.example/s"] {
+        for location in ["http://r.example/s", "HTTPS://r.example/s"] {
+            #expect(PlaylistFile.resolve(.init(location: location), relativeTo: listURL) == .stream(URL(string: location)!))
+        }
+        for location in ["mms://r.example/s", "rtsp://r.example/s", "icy://r.example/s"] {
             #expect(PlaylistFile.resolve(.init(location: location), relativeTo: listURL)
                 == .skip(location: location, reason: "streams are not supported"))
         }
         let entries = ["file:///abs/d.mp3", "file:/abs/e.mp3"].map { PlaylistFile.Entry(location: $0) }
         #expect(paths(entries) == ["/abs/d.mp3", "/abs/e.mp3"])
+    }
+
+    @Test func serializesStreamURLs() {
+        let tracks = [Track.stream(URL(string: "http://radio.example/live")!, title: "Radio")]
+        let m3u = PlaylistFile.serialize(tracks, format: .m3u, playlistURL: listURL)
+        #expect(String(decoding: m3u.data, as: UTF8.self) == "#EXTM3U\n#EXTINF:-1,Radio\nhttp://radio.example/live\n")
+        #expect(m3u.written == 1)
+        #expect(m3u.skipped == 0)
+        let pls = PlaylistFile.serialize(tracks, format: .pls, playlistURL: URL(filePath: "/tmp/x/list.pls"))
+        let text = String(decoding: pls.data, as: UTF8.self)
+        #expect(text.contains("File1=http://radio.example/live\nTitle1=Radio\nLength1=-1\n"))
+    }
+
+    @Test func roundTripsAStreamEntry() {
+        let url = URL(string: "https://radio.example/live.mp3")!
+        for name in ["list.m3u", "list.pls"] {
+            let listFile = URL(filePath: "/tmp/x/\(name)")
+            let data = PlaylistFile.serialize([Track.stream(url, title: "Radio")], format: name.hasSuffix("pls") ? .pls : .m3u,
+                                              playlistURL: listFile).data
+            let entries = PlaylistFile.parse(data, format: PlaylistFile.format(for: listFile, data: data),
+                                             pathExtension: listFile.pathExtension)
+            #expect(entries.count == 1)
+            #expect(entries.first?.title == "Radio")
+            #expect(entries.first.map { PlaylistFile.resolve($0, relativeTo: listFile) } == .stream(url))
+        }
     }
 
     @Test func serializeEscapesHashAndColonNames() {

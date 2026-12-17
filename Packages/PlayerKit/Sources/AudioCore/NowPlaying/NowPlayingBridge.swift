@@ -151,11 +151,8 @@ public final class NowPlayingBridge {
     /// Full snapshot of what the player is doing, or nil when nothing should be shown.
     func currentSnapshot() -> NowPlayingSnapshot? {
         guard player.state != .stopped, let track = player.queue.current else { return nil }
-        return NowPlayingSnapshot(
-            title: track.title, artist: track.artist, album: track.album,
-            duration: track.duration,
-            elapsed: player.currentTime,
-            state: player.state)
+        return NowPlayingSnapshot.forTrack(
+            track, liveMetadata: player.liveMetadata, elapsed: player.currentTime, state: player.state)
     }
 
     private func publish() {

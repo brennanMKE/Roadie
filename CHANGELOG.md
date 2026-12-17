@@ -6,6 +6,10 @@ All notable changes to Roadie are recorded here. The format is a strict subset o
 
 ## [Unreleased]
 
+### Added
+
+- Playlist › Add URL… plays an Internet radio stream on this Mac, with the visualizer, the station and song in the marquee, and M3U/PLS files keep their stream entries.
+
 ## [0.0.6] - 2026-11-09
 
 ### Added

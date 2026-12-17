@@ -192,6 +192,21 @@ final class VisualizationTitleTests: PlayerModelTestCase {
         XCTAssertNil(VisualizationModel.trackIdentity(nowPlaying: .idle(on: OutputDevice.thisMacID), current: nil))
     }
 
+    /// A live stream: each new StreamTitle is a new identity (#0282); a file ignores the title.
+    func testALiveStreamTitleChangeChangesTheIdentity() {
+        let stream = Track.stream(URL(string: "http://radio.example/live")!, title: "radio.example")
+        let one = NowPlaying(output: OutputDevice.thisMacID, state: .playing, title: "Song 1", artist: "radio.example")
+        var two = one
+        two.title = "Song 2"
+        XCTAssertNotEqual(
+            VisualizationModel.trackIdentity(nowPlaying: one, current: stream),
+            VisualizationModel.trackIdentity(nowPlaying: two, current: stream))
+        let file = Track(title: "T", artist: "A", duration: 3, source: .file(URL(fileURLWithPath: "/x.mp3")))
+        XCTAssertEqual(
+            VisualizationModel.trackIdentity(nowPlaying: one, current: file),
+            VisualizationModel.trackIdentity(nowPlaying: two, current: file))
+    }
+
     /// The local queue: the queue entry's id, whatever the snapshot says.
     func testCurrentTrackIdentityForALocalTrack() throws {
         let vis = try openVis()

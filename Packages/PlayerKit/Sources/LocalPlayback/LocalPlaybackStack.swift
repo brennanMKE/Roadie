@@ -19,8 +19,9 @@ public struct LocalPlaybackStack {
 
     /// `Player()` (file resolver), its output and its Sendspin input. Opens no audio device, reads no settings, no
     /// Keychain, no network.
-    public static func standard() -> LocalPlaybackStack {
-        let player = Player()
+    /// `liveSources` connects to Internet radio stations (#0282); UI tests pass a fixture.
+    public static func standard(liveSources: any LiveSourceOpening = HTTPLiveSourceOpener()) -> LocalPlaybackStack {
+        let player = Player(liveSources: liveSources)
         return LocalPlaybackStack(player: player, output: LocalPlayerOutput(player: player), sendspin: SendspinPlayer(player: player))
     }
 }

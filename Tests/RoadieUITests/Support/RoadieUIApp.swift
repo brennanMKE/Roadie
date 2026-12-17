@@ -83,6 +83,16 @@ struct ProbeState: Decodable {
     var mainVisualizer: MainVisProbe?
     /// The playlist editor's display (#0264); nil from an older app.
     var playlistVisualizer: PlaylistVisProbe?
+    /// The live stream (#0282); nil from an older app.
+    var live: LiveProbe?
+
+    struct LiveProbe: Decodable {
+        var isLive: Bool
+        var buffering: Bool
+        var streamTitle: String?
+        var kbps: Int?
+        var opens: Int
+    }
 
     struct PlaylistVisProbe: Decodable {
         var active: Bool
