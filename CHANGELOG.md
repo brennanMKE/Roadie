@@ -6,16 +6,13 @@ All notable changes to Roadie are recorded here. The format is a strict subset o
 
 ## [Unreleased]
 
+## [0.0.7] - 2026-12-17
+
 ### Added
 
 - Window › Radio Stations (⌥⌘R): play an Internet radio station on This Mac with the visualizer, and add, edit, delete, reorder or restore the stations.
 - Playlist › Add URL… plays an Internet radio stream on this Mac, with the visualizer, the station and song in the marquee, and M3U/PLS files keep their stream entries.
 - Right-click a stream in the playlist › Save to Radio Stations keeps it in the station list; Add URL…’s Saved Stations… opens the Radio Stations window.
-
-## [0.0.6] - 2026-11-09
-
-### Added
-
 - Settings › Shortcuts: change any of the Winamp keys and the Playback menu's shortcuts. Today's keys stay the defaults.
 - Winamp's visualizer options in the visualizer's right-click and V menus: analyzer style, peaks, bands, oscilloscope style, analyzer and peak falloff, and refresh rate.
 - Settings › Visualization › Main Window: the built-in visualizer's mode, analyzer and oscilloscope styles, falloff speeds and refresh rate.

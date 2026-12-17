@@ -6,33 +6,6 @@
     <description>Updates for Roadie, a Winamp-skinned player for Music Assistant.</description>
     <language>en</language>
     <item>
-      <title>Version 0.0.6</title>
-      <pubDate>Thu, 12 Nov 2026 22:07:44 +0000</pubDate>
-      <sparkle:version>20261112.2159</sparkle:version>
-      <sparkle:shortVersionString>0.0.6</sparkle:shortVersionString>
-      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <sparkle:releaseNotesLink>https://roadie.sstools.co/changelog.html#v0-0-6</sparkle:releaseNotesLink>
-      <description><![CDATA[
-<h3>Added</h3>
-<ul>
-  <li>Settings › Shortcuts: change any of the Winamp keys and the Playback menu&#x27;s shortcuts. Today&#x27;s keys stay the defaults.</li>
-  <li>Winamp&#x27;s visualizer options in the visualizer&#x27;s right-click and V menus: analyzer style, peaks, bands, oscilloscope style, analyzer and peak falloff, and refresh rate.</li>
-  <li>Settings › Visualization › Main Window: the built-in visualizer&#x27;s mode, analyzer and oscilloscope styles, falloff speeds and refresh rate.</li>
-  <li>While the main window is shaded, the playlist editor&#x27;s bottom bar shows the visualizer, as in Winamp 2.</li>
-  <li>Space plays and pauses while a skinned window is key.</li>
-</ul>
-<h3>Changed</h3>
-<ul>
-  <li>The main window&#x27;s visualizer is now drawn by MilkDropMetalKit&#x27;s classic Winamp display: a log-frequency analyzer with dB heights, in the skin&#x27;s colours.</li>
-</ul>
-<h3>Fixed</h3>
-<ul>
-  <li>Pausing music that Music Assistant plays on This Mac (Space, C or Pause) no longer empties the playlist editor, and Space or Play resumes it.</li>
-</ul>
-      ]]></description>
-      <enclosure url="https://roadie.sstools.co/downloads/Roadie-0.0.6.dmg" length="18810971" type="application/octet-stream" sparkle:edSignature="5RTHPjiNLw3MDL9WSEN5wTIBJ4dpmrVhhSyDDyMnVCHW+DlpEhYEQfmm/LHW5zVlidZ+6Umb6sWITwxbqpVaCA=="/>
-    </item>
-    <item>
       <title>Version 0.0.5</title>
       <pubDate>Sat, 31 Oct 2026 06:01:01 +0000</pubDate>
       <sparkle:version>20261031.0554</sparkle:version>
